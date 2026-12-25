@@ -1,0 +1,19 @@
+{
+  "name": "av-database-app",
+  "version": "1.0.0",
+  "description": "アダルトデータベース（Electron版）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.example.avdatabase",
+    "productName": "アダルトデータベース",
+    "files": ["main.js", "*.html", "*.css", "*.svg", "*.jpg", "*.js", "version.json"]
+  }
+}

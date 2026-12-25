@@ -1,0 +1,12 @@
+/* エロ漫画ページ専用（新規作成） */
+.manga-card { display: flex; flex-direction: column; }
+.manga-thumb {
+  aspect-ratio: 3 / 4; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.manga-thumb img { transition: transform .3s; }
+.manga-card:hover .manga-thumb img { transform: scale(1.03); }
+.manga-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.manga-card-author { margin-top: 2px; }
+.grid.large-grid .manga-card-title { font-size: 15px; }
+.grid.large-grid .manga-card-author { font-size: 12px; }

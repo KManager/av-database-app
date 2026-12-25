@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エロ漫画データ — アダルトデータベース</title>
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="manga.css">
+</head>
+<body>
+
+<!-- ══ サイドバー ══ -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link active">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>エロ漫画データ</h1>
+  <div class="header-actions">
+    <button type="button" class="btn-ghost btn-sm" id="btn-json" onclick="connectJsonFile()" title="manga_data.json と接続してデータを常時同期">💾 JSON同期</button>
+    <button type="button" class="btn-primary" onclick="openAddModal()">＋ 追加</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="search-wrap"><input type="text" id="search" placeholder="検索..." oninput="dRender()"></div>
+  <select id="sort" onchange="sortBy=this.value;render()">
+    <option value="added">追加順</option>
+    <option value="title">タイトル順</option>
+    <option value="kana">かな順</option>
+    <option value="release">発売日順</option>
+  </select>
+  <select id="sort-dir" onchange="sortDir=this.value;render()">
+    <option value="desc">降順</option>
+    <option value="asc">昇順</option>
+  </select>
+  <button type="button" id="btn-author-picker" class="btn-ghost" onclick="openAuthorPicker()">✏️ 作者</button>
+  <div class="view-toggle">
+    <button type="button" id="btn-card" class="active" onclick="setView('card')" title="カード">⊞</button>
+    <button type="button" id="btn-large" onclick="setView('large')" title="大カード">□</button>
+  </div>
+  <span class="count-badge" id="count">0件</span>
+</div>
+
+<div class="filter-panel" id="filter-panel">
+  <div class="filter-section" style="flex:1;min-width:200px">
+    <div class="filter-section-label">作者 / サークル</div>
+    <div class="filter-tags-list maker-filter-list" id="filter-authors-list"></div>
+  </div>
+  <div class="filter-clear-row">
+    <button type="button" class="btn-ghost btn-sm" onclick="clearFilters()">✕ フィルターをクリア</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- ── 詳細モーダル ── -->
+<div class="overlay" id="detail-overlay">
+  <div class="modal" style="max-width:900px" id="detail-modal"></div>
+</div>
+
+<!-- ── フォームモーダル ── -->
+<div class="overlay" id="form-overlay">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h2 id="form-title-h">漫画を追加</h2>
+      <button class="modal-close" onclick="closeModal('form-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>タイトル</label>
+          <input type="text" id="f-title">
+        </div>
+        <div class="form-group full">
+          <label>かな</label>
+          <input type="text" id="f-kana">
+        </div>
+        <div class="form-group full">
+          <label>作者 / サークル</label>
+          <div class="maker-chip-area" id="author-chip-area" onclick="document.getElementById('f-author-input').focus()"></div>
+          <div class="chip-suggest-wrap" id="author-suggest-wrap">
+            <input type="hidden" id="f-author">
+            <input type="text" id="f-author-input" placeholder="作者名を入力..." oninput="authorInputHandler()" onkeydown="authorKeyHandler(event)" onblur="hideSuggest('author')" autocomplete="off" style="width:100%;padding:6px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;margin-top:4px">
+            <div class="chip-suggest-list" id="author-suggest-list" style="display:none"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>発売日</label>
+          <input type="date" id="f-release">
+        </div>
+        <div class="form-group full">
+          <label>サムネURL</label>
+          <input type="text" id="f-thumb" placeholder="https://..." oninput="updateThumbPreview()">
+          <div class="thumb-pos-wrap">
+            <div>
+              <div style="font-size:10px;color:var(--text2);margin-bottom:5px">表示領域</div>
+              <div class="thumb-pos-grid" id="thumb-pos-grid">
+                <button type="button" class="thumb-pos-btn" data-pos="top left"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="top center"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="top right"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="center left"></button>
+                <button type="button" class="thumb-pos-btn active" data-pos="center"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="center right"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="bottom left"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="bottom center"></button>
+                <button type="button" class="thumb-pos-btn" data-pos="bottom right"></button>
+              </div>
+              <input type="hidden" id="f-thumb-pos" value="center">
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--text2);margin-bottom:5px">プレビュー</div>
+              <div class="thumb-pos-preview" id="thumb-preview">▷</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>メモ</label>
+          <textarea id="f-memo" rows="3"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:6px">作品URL</div>
+        <div id="product-url-editor"></div>
+        <button type="button" class="btn-ghost btn-sm" onclick="addProductUrl()" style="margin-top:4px">＋ URL追加</button>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:6px">シリーズ巻</div>
+        <div id="vol-editor"></div>
+        <button type="button" class="btn-ghost btn-sm" onclick="addVol()" style="margin-top:4px">＋ 巻を追加</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('form-overlay')">キャンセル</button>
+      <button class="btn-primary" onclick="saveForm()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 作者ピッカー ── -->
+<div class="overlay" id="author-picker-overlay">
+  <div class="modal" style="max-width:500px;height:70vh;display:flex;flex-direction:column">
+    <div class="modal-header">
+      <h2>作者で絞り込み</h2>
+      <button class="modal-close" onclick="closeModal('author-picker-overlay')">✕</button>
+    </div>
+    <div class="modal-body" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-bottom:0">
+      <div class="maker-picker-input-area" onclick="document.getElementById('author-picker-search').focus()">
+        <div id="author-picker-selected-tags"></div>
+        <input type="text" id="author-picker-search" placeholder="作者名を検索..." oninput="renderAuthorPicker()" autocomplete="off">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
+        <span id="author-picker-count" style="font-size:11px;color:var(--text2)"></span>
+        <button class="btn-ghost btn-sm" onclick="clearAuthorPicker()">全解除</button>
+      </div>
+      <div id="author-picker-list" style="flex:1;overflow-y:auto;min-height:0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('author-picker-overlay')">キャンセル</button>
+      <button class="btn-primary" onclick="applyAuthorPicker()">適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 削除確認 ── -->
+<div class="overlay" id="delete-overlay">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h2>削除確認</h2><button class="modal-close" onclick="closeModal('delete-overlay')">✕</button></div>
+    <div class="modal-body"><p id="delete-msg"></p></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('delete-overlay')">キャンセル</button>
+      <button class="btn-primary" style="background:var(--red)" id="delete-btn">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 画像ビューア ── -->
+<div class="img-viewer" id="img-viewer" onclick="this.classList.remove('open')">
+  <img id="img-viewer-img" src="" alt="">
+</div>
+
+<!-- ── トースト ── -->
+<div class="toast" id="toast"></div>
+
+<script src="imgpick.js"></script>
+<script>
+function debounce(fn,ms){var t;return function(){clearTimeout(t);t=setTimeout(fn,ms);}}
+const DB_KEY = 'av_manga_db_v1';
+const JSON_FILENAME = 'manga_data.json';
+let db = [], currentView = 'card', sortBy = 'added', sortDir = 'desc', editingId = null,
+    activeAuthors = [];
+let _jsonFileHandle = null;
+
+/* ── 永続化 ── */
+function load() {
+  try { db = JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch { db = []; }
+  db.forEach(a => {
+    if (typeof a.author === 'string') a.author = splitAuthors(a.author);
+    if (!Array.isArray(a.author)) a.author = [];
+  });
+}
+
+async function save() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  if (_jsonFileHandle) {
+    try {
+      const w = await _jsonFileHandle.createWritable();
+      await w.write(JSON.stringify(db, null, 2));
+      await w.close();
+    } catch(e) { console.warn('JSON書き込み失敗:', e); }
+  }
+}
+
+async function restoreJsonFile() {
+  if (!('showOpenFilePicker' in window)) { _updateJsonBtn(false); return; }
+  const fh = await idbGetHandle();
+  if (!fh) { _updateJsonBtn(false); return; }
+  const perm = await fh.queryPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') { _updateJsonBtn(false); return; }
+  _jsonFileHandle = fh;
+  _updateJsonBtn(true);
+  try {
+    const file = await fh.getFile();
+    const text = await file.text();
+    const fileDb = JSON.parse(text);
+    if (Array.isArray(fileDb) && fileDb.length > 0) {
+      const lsLatest = db.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
+      const fLatest  = fileDb.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
+      if (fLatest > lsLatest) {
+        db = fileDb;
+        db.forEach(a => { if (typeof a.author === 'string') a.author = splitAuthors(a.author); if (!Array.isArray(a.author)) a.author = []; });
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        render();
+      }
+    }
+  } catch {}
+}
+
+async function connectJsonFile() {
+  if (!('showOpenFilePicker' in window)) { toast('このブラウザは非対応です'); return; }
+  const existing = await idbGetHandle();
+  if (existing) {
+    const perm = await existing.requestPermission({ mode: 'readwrite' });
+    if (perm === 'granted') {
+      _jsonFileHandle = existing;
+      _updateJsonBtn(true);
+      toast('JSONファイルに再接続しました');
+      return;
+    }
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      types: [{ description: 'JSON', accept: {'application/json':['.json']} }],
+      suggestedName: JSON_FILENAME, multiple: false
+    });
+    if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') {
+      _jsonFileHandle = handle;
+      await idbSetHandle(handle);
+      const w = await handle.createWritable();
+      await w.write(JSON.stringify(db, null, 2));
+      await w.close();
+      _updateJsonBtn(true);
+      toast('JSONファイルを接続しました。以降は自動保存されます');
+    }
+  } catch {}
+}
+
+function _updateJsonBtn(connected) {
+  const btn = document.getElementById('btn-json');
+  if (!btn) return;
+  if (connected) { btn.textContent = '✅ JSON同期中'; btn.style.color = 'var(--accent)'; btn.title = '接続済み'; }
+  else { btn.textContent = '💾 JSON同期'; btn.style.color = ''; btn.title = 'クリックして manga_data.json と接続'; }
+}
+
+function idbOpen() {
+  return new Promise((res,rej) => {
+    const req = indexedDB.open('manga_db_fsa', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('handles');
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = e => rej(e);
+  });
+}
+async function idbGetHandle() { try { const d = await idbOpen(); return new Promise(res => { const r = d.transaction('handles').objectStore('handles').get('main'); r.onsuccess = () => res(r.result||null); r.onerror = () => res(null); }); } catch { return null; } }
+async function idbSetHandle(fh) { try { const d = await idbOpen(); d.transaction('handles','readwrite').objectStore('handles').put(fh,'main'); } catch {} }
+
+/* ── ユーティリティ ── */
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function gv(id) { return (document.getElementById(id)?.value||'').trim(); }
+function sv(id, v) { const el = document.getElementById(id); if (el) el.value = v||''; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openImgView(url, pos) { const img = document.getElementById('img-viewer-img'); img.src = url; img.style.objectPosition = pos || 'center'; document.getElementById('img-viewer').classList.add('open'); }
+
+function splitAuthors(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ── フィルタ ── */
+function filtered() {
+  const q = gv('search').toLowerCase();
+  return db.filter(a => {
+    if (activeAuthors.length) { const au = splitAuthors(a.author); if (!activeAuthors.some(m=>au.includes(m))) return false; }
+    if (q) {
+      const hay = [a.title, a.kana, ...(a.author||[]), a.memo].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => {
+    let va, vb;
+    if (sortBy === 'title') { va = a.title; vb = b.title; }
+    else if (sortBy === 'kana') { va = a.kana||''; vb = b.kana||''; }
+    else if (sortBy === 'release') { va = a.release||''; vb = b.release||''; }
+    else { va = a.addedAt||''; vb = b.addedAt||''; }
+    const cmp = String(va).localeCompare(String(vb), 'ja');
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+}
+
+/* ── ビュー ── */
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-card').classList.toggle('active', v==='card');
+  document.getElementById('btn-large').classList.toggle('active', v==='large');
+  document.getElementById('grid').classList.toggle('large-grid', v==='large');
+  render();
+}
+
+/* ── タグフィルタ ── */
+
+function clearFilters() {
+  activeAuthors = []; pickerSelected = [];
+  const ba = document.getElementById('btn-author-picker');
+  ba.classList.remove('active'); ba.textContent = '✏️ 作者';
+  renderFilterAuthors(); render();
+}
+
+function renderFilterAuthors() {
+  const all = {};
+  db.forEach(a => { splitAuthors(a.author).forEach(m => { all[m]=(all[m]||0)+1; }); });
+  const container = document.getElementById('filter-authors-list');
+  container.innerHTML = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0],'ja')).map(([m,c]) =>
+    `<span class="filter-tag-chip${activeAuthors.includes(m)?' active':''}" data-author="${escHtml(m)}">${escHtml(m)} <span style="opacity:.6">${c}</span></span>`
+  ).join('');
+  container.querySelectorAll('.filter-tag-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const m = el.dataset.author;
+      activeAuthors.includes(m) ? activeAuthors.splice(activeAuthors.indexOf(m),1) : activeAuthors.push(m);
+      renderFilterAuthors(); render();
+    });
+  });
+}
+
+
+/* ── 作者ピッカー ── */
+let pickerSelected = [];
+
+function openAuthorPicker() {
+  pickerSelected = [...activeAuthors];
+  document.getElementById('author-picker-search').value = '';
+  renderAuthorPicker();
+  document.getElementById('author-picker-overlay').classList.add('open');
+}
+
+function renderAuthorPickerSelectedTags() {
+  document.getElementById('author-picker-selected-tags').innerHTML = pickerSelected.map((m,i) =>
+    `<span class="picker-sel-tag">${escHtml(m)}<button type="button" title="解除">✕</button></span>`
+  ).join('');
+  document.getElementById('author-picker-selected-tags').querySelectorAll('.picker-sel-tag').forEach((tag, i) => {
+    tag.querySelector('button').addEventListener('click', e => { e.stopPropagation(); pickerSelected.splice(i, 1); renderAuthorPicker(); });
+  });
+}
+
+function renderAuthorPicker() {
+  const q = document.getElementById('author-picker-search').value.trim().toLowerCase();
+  const all = {};
+  db.forEach(a => { splitAuthors(a.author).forEach(m => { all[m]=(all[m]||0)+1; }); });
+  let entries = Object.entries(all).sort((a,b) => a[0].localeCompare(b[0], 'ja'));
+  if (q) entries = entries.filter(([m]) => m.toLowerCase().includes(q));
+  renderAuthorPickerSelectedTags();
+  document.getElementById('author-picker-count').textContent = `${entries.length}件${pickerSelected.length ? ' / ' + pickerSelected.length + '件選択中' : ''}`;
+  const list = document.getElementById('author-picker-list');
+  list.innerHTML = entries.map(([m, n]) =>
+    `<div class="maker-picker-tag${pickerSelected.includes(m) ? ' selected' : ''}"><span class="maker-picker-name">${escHtml(m)}</span><span class="maker-picker-count">${n}件</span></div>`
+  ).join('');
+  list.querySelectorAll('.maker-picker-tag').forEach((tag, i) => {
+    tag._author = entries[i][0];
+    tag.addEventListener('click', () => {
+      const m = tag._author;
+      const idx = pickerSelected.indexOf(m);
+      idx >= 0 ? pickerSelected.splice(idx, 1) : pickerSelected.push(m);
+      tag.classList.toggle('selected', pickerSelected.includes(m));
+      renderAuthorPickerSelectedTags();
+      document.getElementById('author-picker-count').textContent = `${entries.length}件${pickerSelected.length ? ' / ' + pickerSelected.length + '件選択中' : ''}`;
+    });
+  });
+}
+
+function clearAuthorPicker() { pickerSelected = []; renderAuthorPicker(); }
+
+function applyAuthorPicker() {
+  activeAuthors = [...pickerSelected];
+  closeModal('author-picker-overlay');
+  const btn = document.getElementById('btn-author-picker');
+  btn.classList.toggle('active', activeAuthors.length > 0);
+  btn.textContent = activeAuthors.length ? `✏️ 作者 (${activeAuthors.length})` : '✏️ 作者';
+  renderFilterAuthors(); render();
+}
+
+/* ── 作品URL ── */
+let formProductUrls = [];
+
+const SERVICE_NAMES = {
+  'dlsite.com': 'DLsite', 'dmm.co.jp': 'DMM', 'fanza.com': 'FANZA',
+  'amazon.co.jp': 'Amazon', 'pixiv.net': 'Pixiv', 'melonbooks.co.jp': 'メロンブックス',
+  'toranoana.jp': 'とらのあな', 'booth.pm': 'BOOTH',
+};
+
+function detectService(url) {
+  for (const [domain, name] of Object.entries(SERVICE_NAMES)) { if (url.includes(domain)) return name; }
+  try { return new URL(url).hostname; } catch { return 'リンク'; }
+}
+
+function renderProductUrlEditor() {
+  const wrap = document.getElementById('product-url-editor');
+  wrap.innerHTML = formProductUrls.map((u,i) =>
+    `<div class="product-url-row"><input type="text" value="${escHtml(u)}" onchange="formProductUrls[${i}]=this.value.trim()" placeholder="https://..."><button type="button" onclick="formProductUrls.splice(${i},1);renderProductUrlEditor()">✕</button></div>`
+  ).join('');
+}
+function addProductUrl() { formProductUrls.push(''); renderProductUrlEditor(); }
+
+/* ── 作者チップ ── */
+let authorChips = [];
+
+function renderAuthorChips() {
+  const area = document.getElementById('author-chip-area');
+  area.innerHTML = authorChips.map((m,i) =>
+    `<span class="chip">${escHtml(m)}<span class="chip-x" onclick="event.stopPropagation();removeAuthorChip(${i})">✕</span></span>`
+  ).join('');
+  document.getElementById('f-author').value = authorChips.join('、');
+}
+
+function addAuthorChip(val) {
+  (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean).forEach(part => {
+    if (!authorChips.includes(part)) authorChips.push(part);
+  });
+  authorChips.sort((a,b) => a.localeCompare(b, 'ja'));
+  renderAuthorChips();
+  document.getElementById('f-author-input').value = '';
+}
+
+function removeAuthorChip(i) { authorChips.splice(i, 1); renderAuthorChips(); }
+
+function authorKeyHandler(e) {
+  if (e.key === 'Enter') { e.preventDefault(); addAuthorChip(e.target.value); }
+  if (e.key === 'Backspace' && e.target.value === '' && authorChips.length) { authorChips.pop(); renderAuthorChips(); }
+}
+
+function authorInputHandler() {
+  const input = document.getElementById('f-author-input').value.trim();
+  const allAuthors = [...new Set(db.flatMap(a => splitAuthors(a.author)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ja'));
+  const fil = allAuthors.filter(m => (!input || m.includes(input)) && !authorChips.includes(m));
+  showSuggest('author', fil);
+}
+
+function initAuthorChips(val) { authorChips = splitAuthors(val); renderAuthorChips(); }
+
+/* ── チップサジェスト ── */
+function showSuggest(key, items) {
+  const list = document.getElementById(`${key}-suggest-list`);
+  if (!items.length) { list.style.display = 'none'; return; }
+  list.innerHTML = items.map(m =>
+    `<div class="chip-suggest-item" data-val="${escHtml(m)}" onmousedown="event.preventDefault()" onclick="addAuthorChip(this.dataset.val);document.getElementById('f-author-input').focus();authorInputHandler()">${escHtml(m)}</div>`
+  ).join('');
+  list.style.display = 'block';
+}
+
+function hideSuggest(key) { setTimeout(() => { const list = document.getElementById(`${key}-suggest-list`); if (list) list.style.display = 'none'; }, 150); }
+
+/* ── シリーズ巻エディタ ── */
+let formVols = [];
+
+function renderVolEditor() {
+  const wrap = document.getElementById('vol-editor');
+  wrap.innerHTML = formVols.map((v, i) =>
+    `<div class="ep-editor-row" data-idx="${i}">
+      <span class="ep-drag">${i+1}</span>
+      <input type="text" value="${escHtml(v.title)}" placeholder="巻タイトル" data-field="title">
+      <input type="text" value="${escHtml(v.url)}" placeholder="URL" data-field="url">
+      <input type="text" value="${escHtml(v.thumb)}" placeholder="サムネURL" data-field="thumb">
+      <button type="button" onclick="formVols.splice(${i},1);renderVolEditor()">✕</button>
+    </div>`
+  ).join('');
+}
+
+function addVol() {
+  formVols.push({ id: uid(), title: '', url: '', thumb: '', read: false });
+  renderVolEditor();
+}
+
+function volRowHtml(mangaId, vol, idx) {
+  const label = vol.title || `第${idx+1}巻`;
+  const titleEl = vol.url
+    ? `<a class="ep-title-text ep-title-link" href="${escHtml(vol.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${escHtml(label)}</a>`
+    : `<span class="ep-title-text">${escHtml(label)}</span>`;
+  const thumbEl = vol.thumb
+    ? `<div class="ep-row-thumb" onclick="event.stopPropagation();openImgView('${escHtml(vol.thumb)}','center')" title="プレビュー"><img src="${escHtml(vol.thumb)}" alt="" onerror="this.parentElement.innerHTML='📖'"></div>`
+    : '';
+  return `<div class="ep-row" id="volrow-${mangaId}-${vol.id}">
+    ${thumbEl}
+    <div class="ep-row-inner">
+      <span class="ep-num">${idx+1}</span>
+      ${titleEl}
+      <button class="ep-check${vol.read?' on':''}" onclick="toggleVolRead('${mangaId}','${vol.id}')" title="${vol.read?'読了':'未読'}">✓</button>
+    </div>
+  </div>`;
+}
+
+function toggleVolRead(mangaId, volId) {
+  const a = db.find(x=>x.id===mangaId); if (!a) return;
+  const vol = (a.volumes||[]).find(v=>v.id===volId); if (!vol) return;
+  vol.read = !vol.read;
+  save();
+  const btn = document.querySelector(`#volrow-${mangaId}-${volId} .ep-check`);
+  if (btn) btn.classList.toggle('on', vol.read);
+}
+
+/* ── サムネイルプレビュー ── */
+function updateThumbPreview() {
+  const url = gv('f-thumb');
+  const pos = gv('f-thumb-pos') || 'center';
+  const prev = document.getElementById('thumb-preview');
+  if (url) { prev.innerHTML = `<img src="${escHtml(url)}" style="object-position:${escHtml(pos)}" onerror="this.parentElement.innerHTML='▷'">`; }
+  else { prev.innerHTML = '▷'; }
+}
+
+function setThumbPos(pos) {
+  document.getElementById('f-thumb-pos').value = pos || 'center';
+  document.querySelectorAll('#thumb-pos-grid .thumb-pos-btn').forEach(b => b.classList.toggle('active', b.dataset.pos === (pos || 'center')));
+  updateThumbPreview();
+}
+
+/* ── レンダリング ── */
+function render() {
+  renderFilterAuthors();
+  const list = filtered();
+  document.getElementById('count').textContent = list.length + '件';
+  renderCards(list);
+}
+var dRender=debounce(render,280);
+
+function renderCards(list) {
+  const grid = document.getElementById('grid');
+  if (!list.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>漫画が登録されていません</p><p style="margin-top:8px"><button type="button" class="btn-primary" onclick="openAddModal()">最初の1冊を追加する</button></p></div>`; return; }
+  grid.innerHTML = list.map(a => {
+    const thumbEl = a.thumb
+      ? `<img loading="lazy" src="${escHtml(a.thumb)}" alt="" style="object-position:${escHtml(a.thumbPos||'center')}" onerror="this.style.display='none'">`
+      : `<span style="font-size:28px;color:var(--text2)">📖</span>`;
+    return `<div class="manga-card" onclick="openDetail('${a.id}')">
+      <div class="manga-thumb">${thumbEl}</div>
+      <div class="manga-card-actions">
+        <button class="card-act-btn" onclick="event.stopPropagation();openEdit('${a.id}')">編集</button>
+        <button class="card-act-btn del" onclick="event.stopPropagation();confirmDelete('${a.id}')">削除</button>
+      </div>
+      <div class="manga-card-body">
+        <div class="manga-card-title">${escHtml(a.title)}</div>
+        ${splitAuthors(a.author).length ? `<div class="manga-card-author">${splitAuthors(a.author).join(' / ')}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── 詳細モーダル ── */
+function openDetail(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  const thumbHtml = a.thumb
+    ? `<div style="flex-shrink:0;width:clamp(120px,20vw,220px);aspect-ratio:3/4;border-radius:10px;overflow:hidden;cursor:zoom-in" onclick="openImgView('${escHtml(a.thumb)}','${escHtml(a.thumbPos||'center')}')"><img src="${escHtml(a.thumb)}" style="width:100%;height:100%;object-fit:cover;object-position:${escHtml(a.thumbPos||'center')}" onerror="this.style.display='none'"></div>`
+    : '';
+  const urlsHtml = (a.productUrls||[]).filter(u=>u).map(u =>
+    `<a href="${escHtml(u)}" target="_blank" rel="noopener" style="color:var(--accent);font-size:13px">${escHtml(detectService(u))}</a>`
+  ).join(' ');
+
+  const modal = document.getElementById('detail-modal');
+  modal.innerHTML = `
+    <div class="modal-header">
+      <h2 style="font-size:clamp(16px,2.5vw,28px)">${escHtml(a.title)}</h2>
+      <button class="modal-close" onclick="closeModal('detail-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        ${thumbHtml}
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-top:8px">
+            ${splitAuthors(a.author).length ? `<div class="anime-detail-field"><label>作者 / サークル</label><div class="detail-tags-row" style="margin-top:3px">${splitAuthors(a.author).map(m=>`<span class="tag">${escHtml(m)}</span>`).join('')}</div></div>` : ''}
+            ${a.release ? `<div class="anime-detail-field"><label>発売日</label><span>${escHtml(a.release.replace(/-/g,'/'))}</span></div>` : ''}
+          </div>
+          ${urlsHtml ? `<div style="margin-top:8px">${urlsHtml}</div>` : ''}
+          ${a.memo ? `<div style="margin-top:8px;font-size:13px;color:var(--text2);white-space:pre-wrap">${escHtml(a.memo)}</div>` : ''}
+        </div>
+      </div>
+      ${(a.volumes||[]).length ? `
+      <div style="margin-top:16px">
+        <div style="font-size:9px;color:var(--text2);margin-bottom:3px">シリーズ (${a.volumes.length}巻)</div>
+        <div class="ep-list">
+          ${a.volumes.map((vol,i) => volRowHtml(a.id, vol, i)).join('')}
+        </div>
+      </div>` : ''}
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn-ghost" onclick="openEdit('${a.id}')">編集</button>
+        <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="confirmDelete('${a.id}')">削除</button>
+      </div>
+    </div>`;
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+/* ── 追加 / 編集フォーム ── */
+function openAddModal() {
+  editingId = null;
+  document.getElementById('form-title-h').textContent = '漫画を追加';
+  ['f-title','f-kana','f-release','f-memo','f-thumb'].forEach(id => sv(id,''));
+  initAuthorChips(''); sv('f-author-input','');
+  formProductUrls = []; renderProductUrlEditor();
+  formVols = []; renderVolEditor();
+  setThumbPos('center'); updateThumbPreview();
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function openEdit(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  editingId = id;
+  document.getElementById('form-title-h').textContent = '漫画情報の編集';
+  sv('f-title', a.title); sv('f-kana', a.kana);
+  initAuthorChips(a.author||''); sv('f-author-input','');
+  sv('f-release', a.release);
+  formProductUrls = [...(a.productUrls||[])];
+  renderProductUrlEditor();
+  formVols = (a.volumes||[]).map(v => ({...v}));
+  renderVolEditor();
+  sv('f-memo', a.memo); sv('f-thumb', a.thumb);
+  setThumbPos(a.thumbPos||'center'); updateThumbPreview();
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function saveForm() {
+  const title = gv('f-title');
+  if (!title) { toast('タイトルを入力してください'); return; }
+  document.querySelectorAll('#vol-editor .ep-editor-row').forEach((row, i) => {
+    const inputs = row.querySelectorAll('input');
+    formVols[i].title = inputs[0]?.value.trim() || '';
+    formVols[i].url   = inputs[1]?.value.trim() || '';
+    formVols[i].thumb  = inputs[2]?.value.trim() || '';
+  });
+  const obj = {
+    title, kana: gv('f-kana'), author: [...authorChips],
+    release: gv('f-release'),
+    productUrls: formProductUrls.filter(u=>u),
+    volumes: formVols.map(v => ({...v})),
+    memo: gv('f-memo'), thumb: gv('f-thumb'),
+    thumbPos: gv('f-thumb-pos')||'center',
+  };
+  if (editingId) {
+    const idx = db.findIndex(x=>x.id===editingId);
+    if (idx >= 0) { db[idx] = { ...db[idx], ...obj }; }
+  } else {
+    obj.id = uid();
+    obj.addedAt = new Date().toISOString();
+    db.push(obj);
+  }
+  const savedId = editingId;
+  save(); closeModal('form-overlay'); render();
+  if (savedId) openDetail(savedId);
+}
+
+/* ── 削除 ── */
+function confirmDelete(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  document.getElementById('delete-msg').textContent = `「${a.title}」を削除しますか？`;
+  document.getElementById('delete-btn').onclick = () => {
+    db = db.filter(x=>x.id!==id);
+    save(); closeModal('delete-overlay'); closeModal('detail-overlay'); render();
+    toast('削除しました');
+  };
+  document.getElementById('delete-overlay').classList.add('open');
+}
+
+/* ── グリッドイベント ── */
+document.getElementById('thumb-pos-grid').addEventListener('click', e => {
+  const btn = e.target.closest('.thumb-pos-btn');
+  if (!btn) return;
+  document.querySelectorAll('#thumb-pos-grid .thumb-pos-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('f-thumb-pos').value = btn.dataset.pos;
+  updateThumbPreview();
+});
+
+/* ── サイドバー ── */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+
+/* ── 起動 ── */
+load(); render(); restoreJsonFile();
+attachImagePicker(document.getElementById('f-thumb'));
+</script>
+<script src="update-ui.js"></script>
+</body>
+</html>

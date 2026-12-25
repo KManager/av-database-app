@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><title>データの書き出し</title>
+<style>
+body{margin:0;background:#0c0b09;color:#f2ebda;font-family:"Yu Gothic UI","Meiryo",sans-serif;padding:32px}
+h1{color:#d4af37;font-size:20px} li{margin:4px 0} p{color:#a59a80;max-width:560px}
+button{border:0;border-radius:999px;padding:10px 22px;background:#d4af37;color:#14110a;font-weight:700;cursor:pointer;font-size:14px}
+</style></head><body>
+<h1>ブラウザ版のデータを書き出す</h1>
+<p>このページはデータを読むだけで、何も変更・削除しません。</p>
+<ul id="list"></ul>
+<p id="note"></p>
+<button id="btn" type="button">ファイルに書き出す</button>
+<script>
+const KEYS = [['av_db_v1','AV女優'],['av_multi_db_v1','複数AV'],['av_anime_db_v1','エロアニメ'],['av_manga_db_v1','エロ漫画']];
+const data = {}; let total = 0, local = 0;
+for (const [key, label] of KEYS) {
+  let v = [];
+  try { v = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+  data[key] = v; total += v.length;
+  for (const it of v) { const img = it.photo || it.thumb; if (img && !/^(https?|data):/i.test(img)) local++; }
+  const li = document.createElement('li'); li.textContent = label + '：' + v.length + '件';
+  document.getElementById('list').appendChild(li);
+}
+data.image_page_memo = localStorage.getItem('image_page_memo') || '';
+const note = document.getElementById('note'), btn = document.getElementById('btn');
+if (!total && !data.image_page_memo) {
+  note.textContent = 'このブラウザには保存データがありません。普段使っていたブラウザで開き直してください。';
+  btn.hidden = true;
+} else if (local) {
+  note.textContent = 'パソコン内の画像を指している項目が ' + local + '件あります。その画像はアプリで表示されない場合があります。';
+}
+btn.addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'av-database-data', data })], { type: 'application/json' }));
+  a.download = 'av-data-backup.json';
+  a.click();
+  note.textContent = '「ダウンロード」フォルダに av-data-backup.json を保存しました。';
+});
+</script></body></html>

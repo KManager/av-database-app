@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>複数AVデータ — アダルトデータベース</title>
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="stylesheet" href="style.css">
+<style>
+.thumb-pos-grid { display:grid; grid-template-columns:repeat(3,28px); grid-template-rows:repeat(3,28px); gap:2px; position:relative; border-radius:6px; overflow:hidden; border:1px solid var(--border); }
+.thumb-pos-grid-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:0; opacity:.55; display:none; }
+.thumb-pos-grid-bg.show { display:block; }
+.thumb-pos-btn { position:relative; z-index:1; width:28px; height:28px; background:transparent; border:1px solid rgba(255,255,255,.1); cursor:pointer; transition:background .12s,border-color .12s; padding:0; }
+.thumb-pos-btn:hover { background:rgba(201,168,76,.25); border-color:var(--accent); }
+.thumb-pos-btn.active { background:rgba(201,168,76,.45); border-color:var(--accent); border-width:2px; }
+.thumb-pos-wrap { display:flex; gap:12px; align-items:flex-start; margin-top:8px; }
+.thumb-pos-preview { width:120px; aspect-ratio:16/9; border-radius:6px; background:var(--surface2); border:1px solid var(--border); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--text2); flex-shrink:0; }
+.thumb-pos-preview img { width:100%; height:100%; object-fit:cover; }
+</style>
+</head>
+<body>
+
+<!-- ══ サイドバー ══ -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link active">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>複数AVデータ</h1>
+  <div class="header-actions">
+    <button type="button" class="btn-primary" onclick="openAddModal()">＋ 追加</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="タイトル・女優・タグで検索..." oninput="render()">
+  </div>
+  <button type="button" id="btn-filter" class="btn-ghost btn-filter" onclick="toggleFilterPanel()">▼ タグ絞り込み</button>
+  <select id="sort-by" onchange="render()">
+    <option value="added">追加順</option>
+    <option value="date">発売日順</option>
+    <option value="title">タイトル順</option>
+  </select>
+  <div class="card-size-wrap" id="card-size-wrap" title="カードサイズ">
+    <input type="range" id="card-size" min="160" max="400" step="20" value="220" oninput="setCardSize(this.value)">
+  </div>
+  <div class="view-toggle">
+    <button type="button" id="btn-card" class="active" onclick="setView('card')" title="カード">⊞</button>
+    <button type="button" id="btn-table" onclick="setView('table')" title="テーブル">☰</button>
+  </div>
+  <span class="count-badge" id="count">0件</span>
+</div>
+
+<div class="filter-panel" id="filter-panel">
+  <div class="filter-section" style="flex:1;min-width:200px">
+    <div class="filter-section-label">タグ</div>
+    <div class="filter-tags-list" id="filter-tags-list"></div>
+  </div>
+  <div class="filter-clear-row">
+    <button type="button" class="btn-ghost btn-sm" onclick="clearFilters()">✕ フィルターをクリア</button>
+  </div>
+</div>
+
+<main>
+  <div id="multi-card-view"></div>
+  <div id="multi-table-view">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="toggleSort('title')">タイトル</th>
+          <th onclick="toggleSort('code')">品番</th>
+          <th>出演女優</th>
+          <th onclick="toggleSort('date')">発売日</th>
+          <th>タグ</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<!-- Modal -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">詳細</h2>
+      <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="imgpick.js"></script>
+<script>
+// ─── State ───────────────────────────────────────────
+const STORAGE_KEY = 'av_multi_db_v1';
+let db = [];
+let currentSort = 'added';
+let sortDir = 'desc';
+let currentView = 'card';
+let editingId = null;
+let activeTags = new Set();
+
+// ─── AV女優DBを読み込む ───────────────────────────────
+function loadActressDB() {
+  try { return JSON.parse(localStorage.getItem('av_db_v1')) || []; } catch { return []; }
+}
+
+// ─── Persistence ─────────────────────────────────────
+function load() {
+  try { db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { db = []; }
+}
+function persistDB() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+  catch(e) { console.warn('localStorage unavailable:', e.message); }
+}
+
+// ─── Helpers ─────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+function thumbEl(url, cls, pos) {
+  if (url) return `<div class="${cls}"><img src="${escHtml(url)}" style="object-position:${escHtml(pos||'center')}" onerror="this.parentElement.innerHTML=''" loading="lazy"></div>`;
+  return `<div class="${cls}"></div>`;
+}
+
+/* ── サムネ表示領域 共通関数 ── */
+function setupThumbPosGrid(gridId, posId, urlId, prevId, bgId) {
+  const grid = document.getElementById(gridId); if (!grid) return;
+  grid.addEventListener('click', e => {
+    const btn = e.target.closest('.thumb-pos-btn'); if (!btn) return;
+    grid.querySelectorAll('.thumb-pos-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(posId).value = btn.dataset.pos;
+    updateThumbPosPreview(urlId, posId, prevId, bgId);
+  });
+}
+function updateThumbPosPreview(urlId, posId, prevId, bgId) {
+  const url = document.getElementById(urlId)?.value.trim();
+  const pos = document.getElementById(posId)?.value || 'center';
+  const prev = document.getElementById(prevId);
+  const bg   = document.getElementById(bgId);
+  if (prev) prev.innerHTML = url ? `<img src="${escHtml(url)}" style="object-position:${escHtml(pos)}" onerror="this.parentElement.innerHTML='▷'">` : '▷';
+  if (bg) { if (url) { bg.src = url; bg.classList.add('show'); bg.onerror = ()=>bg.classList.remove('show'); } else { bg.src=''; bg.classList.remove('show'); } }
+}
+
+function parseActresses(str) {
+  return String(str||'').split(/[、,，\n]/).map(s=>s.trim()).filter(Boolean);
+}
+
+// ─── Filter / Sort ────────────────────────────────────
+function filtered() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  let list = db.filter(a => {
+    if (activeTags.size > 0) {
+      const aTags = a.tags || [];
+      for (const t of activeTags) { if (!aTags.includes(t)) return false; }
+    }
+    if (!q) return true;
+    return (a.title||'').toLowerCase().includes(q)
+      || (a.actresses||'').toLowerCase().includes(q)
+      || (a.code||'').toLowerCase().includes(q)
+      || (a.tags||[]).some(t => t.toLowerCase().includes(q))
+      || (a.notes||'').toLowerCase().includes(q);
+  });
+  list.sort((a,b) => {
+    let va, vb;
+    if (currentSort==='title') { va=a.title||''; vb=b.title||''; }
+    else if (currentSort==='date') { va=a.date||''; vb=b.date||''; }
+    else if (currentSort==='code') { va=a.code||''; vb=b.code||''; }
+    else { va=a.addedAt||''; vb=b.addedAt||''; }
+    if (va < vb) return sortDir==='asc' ? -1 : 1;
+    if (va > vb) return sortDir==='asc' ? 1 : -1;
+    return 0;
+  });
+  return list;
+}
+
+function toggleSort(field) {
+  if (currentSort === field) sortDir = sortDir==='asc' ? 'desc' : 'asc';
+  else { currentSort = field; sortDir = 'asc'; }
+  render();
+}
+
+// ─── Filters ─────────────────────────────────────────
+function rebuildFilters() {
+  const allTags = [...new Set(db.flatMap(a=>a.tags||[]))].sort();
+  const list = document.getElementById('filter-tags-list');
+  list.innerHTML = allTags.map(t =>
+    `<span class="filter-tag-chip${activeTags.has(t)?' active':''}" data-tag="${escHtml(t)}" onclick="toggleTag(this.dataset.tag)">${escHtml(t)}</span>`
+  ).join('');
+  const btn = document.getElementById('btn-filter');
+  btn.innerHTML = activeTags.size > 0
+    ? `▼ タグ絞り込み <span class="filter-active-badge">${activeTags.size}</span>`
+    : '▼ タグ絞り込み';
+}
+function toggleTag(tag) { activeTags.has(tag) ? activeTags.delete(tag) : activeTags.add(tag); render(); }
+function toggleFilterPanel() { document.getElementById('filter-panel').classList.toggle('open'); }
+function clearFilters() { activeTags.clear(); document.getElementById('search').value = ''; render(); }
+
+// ─── View ────────────────────────────────────────────
+function setView(v) {
+  currentView = v;
+  document.getElementById('multi-card-view').style.display = v==='card' ? 'grid' : 'none';
+  document.getElementById('multi-table-view').style.display = v==='table' ? 'block' : 'none';
+  document.getElementById('btn-card').classList.toggle('active', v==='card');
+  document.getElementById('btn-table').classList.toggle('active', v==='table');
+  document.getElementById('card-size-wrap').style.display = v==='card' ? 'flex' : 'none';
+  render();
+}
+function setCardSize(v) {
+  document.getElementById('multi-card-view').style.gridTemplateColumns =
+    'repeat(auto-fill, minmax(' + v + 'px, 1fr))';
+}
+
+// ─── Render ───────────────────────────────────────────
+function render() {
+  rebuildFilters();
+  const list = filtered();
+  document.getElementById('count').textContent = list.length + '件';
+  if (currentView==='card') renderCards(list);
+  else renderTable(list);
+}
+
+function renderCards(list) {
+  const el = document.getElementById('multi-card-view');
+  if (list.length === 0) {
+    el.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>データが登録されていません</p><p style="margin-top:8px"><button type="button" class="btn-primary" onclick="openAddModal()">最初の1件を追加する</button></p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(a => {
+    const actresses = parseActresses(a.actresses);
+    return `
+    <div class="multi-card" onclick="openDetail('${a.id}')">
+      ${thumbEl(a.thumb, 'multi-card-thumb', a.thumbPos)}
+      <div class="multi-card-actions" onclick="event.stopPropagation()">
+        <button type="button" class="card-act-btn" onclick="openEdit('${a.id}')">編集</button>
+        <button type="button" class="card-act-btn del" onclick="confirmDelete('${a.id}')">削除</button>
+      </div>
+      <div class="multi-card-body">
+        <div class="multi-card-title">${escHtml(a.title)}</div>
+        <div class="multi-card-code">${escHtml(a.code||'')}</div>
+        ${actresses.length ? `<div class="multi-card-actresses">${actresses.map(n=>escHtml(n)).join(' · ')}</div>` : ''}
+        <div class="multi-card-meta">
+          ${a.date ? `<span>${escHtml(a.date)}</span>` : ''}
+          ${(a.tags||[]).length ? `<span>${a.tags.slice(0,2).map(escHtml).join(', ')}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTable(list) {
+  const tbody = document.getElementById('table-body');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">登録データがありません</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(a => `
+    <tr onclick="openDetail('${a.id}')">
+      <td class="td-name">${escHtml(a.title)}</td>
+      <td>${escHtml(a.code||'')}</td>
+      <td>${escHtml(a.actresses||'')}</td>
+      <td>${escHtml(a.date||'')}</td>
+      <td>${(a.tags||[]).map(t=>`<span class="tag">${escHtml(t)}</span>`).join(' ')}</td>
+      <td onclick="event.stopPropagation()">
+        <button type="button" class="btn-ghost btn-sm" onclick="openEdit('${a.id}')">編集</button>
+        <button type="button" class="btn-danger btn-sm" style="margin-left:4px" onclick="confirmDelete('${a.id}')">削除</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ─── Detail ───────────────────────────────────────────
+function openDetail(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  document.getElementById('modal-title').textContent = a.title || '詳細';
+  const avDb = loadActressDB();
+  const actresses = parseActresses(a.actresses);
+  const actressLinks = actresses.map(name => {
+    const reg = avDb.find(x => x.name === name || x.kana === name);
+    if (reg) {
+      return `<a class="actress-chip registered" href="index.html?id=${reg.id}" title="${escHtml(name)} の詳細を見る">${escHtml(name)}</a>`;
+    }
+    return `<a class="actress-chip" href="index.html?q=${encodeURIComponent(name)}" title="${escHtml(name)} を女優DBで検索">${escHtml(name)}</a>`;
+  }).join('');
+  document.getElementById('modal-body').innerHTML = `
+    ${thumbEl(a.thumb, 'multi-detail-thumb', a.thumbPos)}
+    <div class="multi-detail-title">${escHtml(a.title)}</div>
+    <div class="multi-detail-fields">
+      ${dfield('品番', a.code)}
+      ${dfield('発売日', a.date)}
+      ${a.url ? `<div class="multi-detail-field" style="grid-column:1/-1"><label>リンク</label><a href="${escHtml(a.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-size:13px;word-break:break-all">${escHtml(a.url)}</a></div>` : ''}
+    </div>
+    ${actresses.length ? `
+    <div class="multi-detail-actresses">
+      <label>出演女優 (${actresses.length}名)</label>
+      <div>${actressLinks}</div>
+    </div>` : ''}
+    ${(a.tags||[]).length ? `
+    <div style="margin-top:12px">
+      <div style="font-size:10px;color:var(--text2);margin-bottom:5px">タグ</div>
+      <div>${a.tags.map(t=>`<span class="tag">${escHtml(t)}</span>`).join(' ')}</div>
+    </div>` : ''}
+    ${a.notes ? `
+    <div class="detail-notes" style="margin-top:14px">
+      <label>メモ</label><p>${escHtml(a.notes)}</p>
+    </div>` : ''}
+  `;
+  document.getElementById('modal-footer').innerHTML = `
+    <button type="button" class="btn-ghost" onclick="openEdit('${a.id}')">編集</button>
+    <button type="button" class="btn-danger" onclick="confirmDelete('${a.id}')">削除</button>
+  `;
+  openModal();
+}
+function dfield(label, val) {
+  if (!val) return '';
+  return `<div class="multi-detail-field"><label>${escHtml(label)}</label><span>${escHtml(val)}</span></div>`;
+}
+
+// ─── Add / Edit ───────────────────────────────────────
+function openAddModal() { editingId = null; buildForm({}); }
+function openEdit(id) { editingId = id; const a = db.find(x=>x.id===id); if(a) buildForm(a); }
+
+function buildForm(a) {
+  document.getElementById('modal-title').textContent = editingId ? '作品を編集' : '作品を追加';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-grid">
+      <div class="form-group full"><label>タイトル *</label><input id="f-title" value="${escHtml(a.title||'')}" placeholder="作品タイトル"></div>
+      <div class="form-group"><label>品番</label><input id="f-code" value="${escHtml(a.code||'')}" placeholder="例: MIDE-001"></div>
+      <div class="form-group"><label>発売日</label><input id="f-date" type="month" value="${escHtml(a.date||'')}"></div>
+      <div class="form-group full"><label>出演女優</label>
+        ${buildActressInput(a.actresses||'')}
+      </div>
+      <div class="form-group full"><label>サムネURL</label>
+        <input id="f-thumb" value="${escHtml(a.thumb||'')}" placeholder="https://..." oninput="updateThumbPosPreview('f-thumb','f-thumb-pos','thumb-pos-preview','thumb-pos-grid-bg')">
+        <div class="thumb-pos-wrap">
+          <div>
+            <div style="font-size:10px;color:var(--text2);margin-bottom:5px">表示領域</div>
+            <div class="thumb-pos-grid" id="thumb-pos-grid">
+              <img class="thumb-pos-grid-bg" id="thumb-pos-grid-bg" src="" alt="">
+              <button type="button" class="thumb-pos-btn" data-pos="top left"     title="左上"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="top center"   title="上中央"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="top right"    title="右上"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="center left"  title="左中央"></button>
+              <button type="button" class="thumb-pos-btn active" data-pos="center" title="中央"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="center right" title="右中央"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="bottom left"  title="左下"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="bottom center" title="下中央"></button>
+              <button type="button" class="thumb-pos-btn" data-pos="bottom right" title="右下"></button>
+            </div>
+            <input type="hidden" id="f-thumb-pos" value="${escHtml(a.thumbPos||'center')}">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text2);margin-bottom:5px">プレビュー</div>
+            <div class="thumb-pos-preview" id="thumb-pos-preview">${a.thumb ? `<img src="${escHtml(a.thumb)}" style="object-position:${escHtml(a.thumbPos||'center')}">` : '▷'}</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group full"><label>リンクURL</label><input id="f-url" value="${escHtml(a.url||'')}" placeholder="https://..."></div>
+      <div class="form-group full"><label>タグ (カンマ区切り)</label><input id="f-tags" value="${escHtml((a.tags||[]).join(', '))}" placeholder="例: 企画物, 3P, レズビアン"></div>
+      <div class="form-group full"><label>メモ</label><textarea id="f-notes">${escHtml(a.notes||'')}</textarea></div>
+    </div>
+  `;
+  document.getElementById('modal-footer').innerHTML = `
+    <button type="button" class="btn-ghost" onclick="closeModal()">キャンセル</button>
+    <button type="button" class="btn-primary" onclick="saveForm()">保存</button>
+  `;
+  openModal();
+  refreshActressChips();
+  setupThumbPosGrid('thumb-pos-grid','f-thumb-pos','f-thumb','thumb-pos-preview','thumb-pos-grid-bg');
+  // 保存済みposをグリッドに反映
+  const savedPos = a.thumbPos || 'center';
+  document.querySelectorAll('#thumb-pos-grid .thumb-pos-btn').forEach(b => b.classList.toggle('active', b.dataset.pos === savedPos));
+  updateThumbPosPreview('f-thumb','f-thumb-pos','thumb-pos-preview','thumb-pos-grid-bg');
+  attachImagePicker(document.getElementById('f-thumb'));
+}
+
+// ─── 女優タグ入力 ────────────────────────────────────
+let actressTags = []; // { name, registered }
+
+function buildActressInput(initialValue) {
+  const avDb = loadActressDB();
+  actressTags = parseActresses(initialValue).map(name => ({
+    name,
+    registered: avDb.some(x => x.name === name || x.kana === name)
+  }));
+  return `
+    <div class="actress-tag-input-wrap" id="actress-wrap">
+      <div class="actress-tag-input-box" onclick="document.getElementById('actress-text-input').focus()">
+        <span id="actress-chips"></span>
+        <input id="actress-text-input" class="actress-tag-text-input"
+          placeholder="名前を入力..."
+          oninput="onActressInput(this.value)"
+          onkeydown="onActressKeyDown(event)"
+          autocomplete="off">
+      </div>
+      <div class="actress-dropdown" id="actress-dropdown"></div>
+    </div>`;
+}
+
+function refreshActressChips() {
+  const el = document.getElementById('actress-chips');
+  if (!el) return;
+  el.innerHTML = actressTags.map((t, i) => `
+    <span class="actress-tag-item${t.registered ? '' : ' free'}">
+      ${escHtml(t.name)}
+      <button type="button" class="actress-tag-del" onclick="removeActressTag(${i})" title="削除">×</button>
+    </span>`).join('');
+  const input = document.getElementById('actress-text-input');
+  if (input) input.placeholder = actressTags.length ? '' : '名前を入力...';
+}
+
+function removeActressTag(i) {
+  actressTags.splice(i, 1);
+  refreshActressChips();
+}
+
+function addActressTag(name, registered) {
+  if (!name.trim()) return;
+  if (actressTags.some(t => t.name === name)) return;
+  actressTags.push({ name: name.trim(), registered: !!registered });
+  refreshActressChips();
+  const input = document.getElementById('actress-text-input');
+  if (input) { input.value = ''; input.focus(); }
+  hideActressDropdown();
+}
+
+function onActressInput(val) {
+  const q = val.trim();
+  const dd = document.getElementById('actress-dropdown');
+  if (!q || !dd) { hideActressDropdown(); return; }
+  const avDb = loadActressDB();
+  const matches = avDb.filter(x =>
+    (x.name && x.name.includes(q)) || (x.kana && x.kana.includes(q))
+  ).slice(0, 10);
+  if (!matches.length) { hideActressDropdown(); return; }
+  dd.innerHTML = matches.map(x => `
+    <div class="actress-dropdown-item" data-name="${escHtml(x.name)}" onclick="addActressTag(this.dataset.name, true)">
+      ${escHtml(x.name)}
+      ${x.kana ? `<span class="dd-kana">${escHtml(x.kana)}</span>` : ''}
+    </div>`).join('');
+  dd.classList.add('show');
+}
+
+function onActressKeyDown(e) {
+  if (e.key === 'Enter' || e.key === ',' || e.key === '、') {
+    e.preventDefault();
+    const val = e.target.value.replace(/[,、]$/, '').trim();
+    if (val) {
+      const avDb = loadActressDB();
+      const reg = avDb.find(x => x.name === val || x.kana === val);
+      addActressTag(val, !!reg);
+    }
+  } else if (e.key === 'Escape') {
+    hideActressDropdown();
+  } else if (e.key === 'Backspace' && e.target.value === '' && actressTags.length) {
+    actressTags.pop();
+    refreshActressChips();
+  }
+}
+
+function hideActressDropdown() {
+  document.getElementById('actress-dropdown')?.classList.remove('show');
+}
+
+function saveForm() {
+  try {
+    const titleEl = document.getElementById('f-title');
+    if (!titleEl) { toast('フォームが見つかりません'); return; }
+    const title = titleEl.value.trim();
+    if (!title) { toast('タイトルは必須です'); return; }
+    function gv(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+    const tags = gv('f-tags').split(',').map(t=>t.trim()).filter(Boolean);
+    const data = {
+      title,
+      code:      gv('f-code').trim(),
+      date:      gv('f-date'),
+      actresses: actressTags.map(t => t.name).join('、'),
+      thumb:    gv('f-thumb').trim(),
+      thumbPos: gv('f-thumb-pos') || 'center',
+      url:       gv('f-url').trim(),
+      tags,
+      notes:     gv('f-notes').trim(),
+    };
+    if (editingId) {
+      const idx = db.findIndex(x=>x.id===editingId);
+      if (idx >= 0) db[idx] = Object.assign({}, db[idx], data);
+    } else {
+      data.id = uid();
+      data.addedAt = new Date().toISOString();
+      db.push(data);
+    }
+    persistDB(); closeModal(); render();
+    toast(editingId ? '更新しました' : '追加しました');
+  } catch(e) {
+    toast('保存エラー: ' + e.message);
+    console.error(e);
+  }
+}
+
+// ─── Delete ───────────────────────────────────────────
+function confirmDelete(id) {
+  const a = db.find(x=>x.id===id); if(!a) return;
+  if (!confirm('「' + a.title + '」を削除しますか？')) return;
+  db = db.filter(x=>x.id!==id);
+  persistDB(); closeModal(); render();
+  toast('削除しました');
+}
+
+// ─── Modal ────────────────────────────────────────────
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+
+// ─── Sidebar ──────────────────────────────────────────
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+
+// ─── Sort & Keyboard ──────────────────────────────────
+document.getElementById('sort-by').addEventListener('change', e => { currentSort = e.target.value; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('click', e => { if (!e.target.closest('#actress-wrap')) hideActressDropdown(); });
+
+// ─── 女優DBからのクエリ受け取り ──────────────────────
+(function() {
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q');
+  if (q) {
+    document.getElementById('search').value = q;
+  }
+})();
+
+// ─── Init ─────────────────────────────────────────────
+load();
+render();
+</script>
+<script src="update-ui.js"></script>
+</body>
+</html>

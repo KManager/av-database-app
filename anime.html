@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エロアニメデータ — アダルトデータベース</title>
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="anime.css">
+</head>
+<body>
+
+<!-- ══ サイドバー ══ -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link active">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>エロアニメデータ</h1>
+  <div class="header-actions">
+    <button type="button" class="btn-ghost btn-sm" id="btn-json" onclick="connectJsonFile()" title="anime_data.json と接続してデータを常時同期">💾 JSON同期</button>
+    <button type="button" class="btn-primary" onclick="openAddModal()">＋ 追加</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="search-wrap"><input type="text" id="search" placeholder="検索..." oninput="dRender()"></div>
+  <select id="sort" onchange="sortBy=this.value;render()">
+    <option value="added">追加順</option>
+    <option value="title">タイトル順</option>
+    <option value="kana">かな順</option>
+    <option value="release">発売日順</option>
+  </select>
+  <select id="sort-dir" onchange="sortDir=this.value;render()">
+    <option value="desc">降順</option>
+    <option value="asc">昇順</option>
+  </select>
+  <select id="filter-watch" onchange="render()">
+    <option value="">全て</option>
+    <option value="watching">視聴中</option>
+    <option value="watched">視聴済み</option>
+  </select>
+  <button type="button" id="btn-editing" class="btn-ghost" onclick="toggleEditingFilter()" title="編集中のみ表示">✎ 編集中</button>
+  <button type="button" id="btn-maker-picker" class="btn-ghost" onclick="openMakerPicker()">🏢 メーカー</button>
+  <button type="button" id="btn-cv-picker" class="btn-ghost" onclick="openCvPicker()">🎤 声優</button>
+  <button type="button" id="btn-filter" class="btn-ghost btn-filter" onclick="toggleFilterPanel()">▼ タグ絞り込み</button>
+  <div class="view-toggle">
+    <button type="button" id="btn-card" class="active" onclick="setView('card')" title="カード">⊞</button>
+    <button type="button" id="btn-large" onclick="setView('large')" title="大カード">□</button>
+  </div>
+  <span class="count-badge" id="count">0件</span>
+</div>
+
+<div class="filter-panel" id="filter-panel">
+  <div class="filter-section" style="flex:1;min-width:200px">
+    <div class="filter-section-label">メーカー / サークル</div>
+    <div class="filter-tags-list maker-filter-list" id="filter-makers-list"></div>
+  </div>
+  <div class="filter-section" style="flex:1;min-width:200px">
+    <div class="filter-section-label">声優</div>
+    <div class="filter-tags-list maker-filter-list" id="filter-cvs-list"></div>
+  </div>
+  <div class="filter-section" style="flex:1;min-width:200px">
+    <div class="filter-section-label">タグ</div>
+    <div class="filter-tags-list" id="filter-tags-list"></div>
+  </div>
+  <div class="filter-clear-row">
+    <button type="button" class="btn-ghost btn-sm" onclick="clearFilters()">✕ フィルターをクリア</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- ── 詳細モーダル ── -->
+<div class="overlay" id="detail-overlay">
+  <div class="modal" style="max-width:900px" id="detail-modal"></div>
+</div>
+
+<!-- ── フォームモーダル ── -->
+<div class="overlay" id="form-overlay">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h2 id="form-title-h">アニメを追加</h2>
+      <button class="modal-close" onclick="closeModal('form-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>タイトル</label>
+          <input type="text" id="f-title" onblur="fetchFromMal()">
+        </div>
+        <div class="form-group full">
+          <label>かな</label>
+          <input type="text" id="f-kana">
+        </div>
+        <div class="form-group full">
+          <label>メーカー / サークル</label>
+          <div class="maker-chip-area" id="maker-chip-area" onclick="document.getElementById('f-maker-input').focus()"></div>
+          <div class="chip-suggest-wrap" id="maker-suggest-wrap">
+            <input type="text" id="f-maker-input" placeholder="入力してEnterで追加 / クリックで一覧表示" oninput="makerInputHandler()" onkeydown="makerKeyHandler(event)" onfocus="makerInputHandler()" onblur="hideSuggest('maker')" autocomplete="off">
+            <div class="chip-suggest-list" id="maker-suggest-list" style="display:none"></div>
+          </div>
+          <input type="hidden" id="f-maker">
+        </div>
+        <div class="form-group full">
+          <label>声優</label>
+          <div class="maker-chip-area" id="cv-chip-area" onclick="document.getElementById('f-cv-input').focus()"></div>
+          <div class="chip-suggest-wrap" id="cv-suggest-wrap">
+            <input type="text" id="f-cv-input" placeholder="入力してEnterで追加 / クリックで一覧表示" oninput="cvInputHandler()" onkeydown="cvKeyHandler(event)" onfocus="cvInputHandler()" onblur="hideSuggest('cv')" autocomplete="off">
+            <div class="chip-suggest-list" id="cv-suggest-list" style="display:none"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>発売日</label>
+          <input type="date" id="f-release">
+        </div>
+        <div class="form-group">
+          <label>視聴ステータス</label>
+          <select id="f-watch">
+            <option value="">未設定</option>
+            <option value="watching">視聴中</option>
+            <option value="watched">視聴済み</option>
+            <option value="dropped">中断</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>作品URL</label>
+          <div id="product-url-editor"></div>
+          <button type="button" class="btn-ghost btn-sm" onclick="addProductUrl()" style="margin-top:4px">＋ URL追加</button>
+        </div>
+        <div class="form-group full">
+          <label>タグ（スペース区切り）</label>
+          <input type="text" id="f-tags">
+        </div>
+        <div class="form-group full">
+          <label>メモ</label>
+          <textarea id="f-memo"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>サムネイルURL</label>
+          <input type="text" id="f-thumb" oninput="updateThumbPreview()">
+          <input type="hidden" id="f-thumb-pos" value="center">
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-top:6px">
+            <div class="thumb-preview" id="thumb-preview">▷</div>
+            <div>
+              <div style="font-size:11px;color:var(--text2);margin-bottom:4px">表示位置</div>
+              <div class="thumb-pos-grid" id="thumb-pos-grid">
+                <button type="button" class="thumb-pos-btn" data-pos="left top">↖</button>
+                <button type="button" class="thumb-pos-btn" data-pos="center top">↑</button>
+                <button type="button" class="thumb-pos-btn" data-pos="right top">↗</button>
+                <button type="button" class="thumb-pos-btn" data-pos="left center">←</button>
+                <button type="button" class="thumb-pos-btn active" data-pos="center">●</button>
+                <button type="button" class="thumb-pos-btn" data-pos="right center">→</button>
+                <button type="button" class="thumb-pos-btn" data-pos="left bottom">↙</button>
+                <button type="button" class="thumb-pos-btn" data-pos="center bottom">↓</button>
+                <button type="button" class="thumb-pos-btn" data-pos="right bottom">↘</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>エピソード</label>
+          <div class="ep-editor" id="ep-editor"></div>
+          <button type="button" class="btn-ghost btn-sm" onclick="addEp()" style="margin-top:4px">＋ エピソードを追加</button>
+          <div id="ep-thumb-pos-wrap" style="display:none">
+            <div class="ep-thumb-pos-wrap">
+              <div style="font-size:11px;color:var(--text2);margin-bottom:4px">エピソードサムネイル表示領域の設定</div>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="ep-thumb-pos-grid-wrap">
+                  <img class="ep-thumb-pos-grid-bg" id="ep-thumb-pos-grid-bg" src="" alt="">
+                  <div class="thumb-pos-grid" id="ep-thumb-pos-grid">
+                    <button type="button" class="thumb-pos-btn" data-pos="left top">↖</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="center top">↑</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="right top">↗</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="left center">←</button>
+                    <button type="button" class="thumb-pos-btn active" data-pos="center">●</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="right center">→</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="left bottom">↙</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="center bottom">↓</button>
+                    <button type="button" class="thumb-pos-btn" data-pos="right bottom">↘</button>
+                  </div>
+                </div>
+                <div class="ep-thumb-preview" id="ep-thumb-preview">▷</div>
+              </div>
+            </div>
+            <input type="hidden" id="ep-thumb-pos-val" value="center">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('form-overlay')">キャンセル</button>
+      <button class="btn-primary" onclick="saveForm()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── メーカーピッカーモーダル ── -->
+<div class="overlay" id="maker-picker-overlay">
+  <div class="modal" style="max-width:700px;height:80vh">
+    <div class="modal-header">
+      <h2>メーカーで絞り込み</h2>
+      <button class="modal-close" onclick="closeModal('maker-picker-overlay')">✕</button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+      <div id="maker-picker-input-area" class="maker-picker-input-area" onclick="document.getElementById('maker-picker-search').focus()">
+        <div id="maker-picker-selected-tags"></div>
+        <input type="text" id="maker-picker-search" placeholder="メーカー名を検索..." oninput="renderMakerPicker()" autocomplete="off">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span id="maker-picker-count" style="font-size:11px;color:var(--text2)"></span>
+        <button type="button" class="btn-ghost btn-sm" onclick="clearMakerPicker()">選択解除</button>
+      </div>
+      <div id="maker-picker-list" style="flex:1;overflow-y:auto;min-height:0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('maker-picker-overlay')">キャンセル</button>
+      <button class="btn-primary" onclick="applyMakerPicker()">適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 声優ピッカーモーダル ── -->
+<div class="overlay" id="cv-picker-overlay">
+  <div class="modal" style="max-width:700px;height:80vh">
+    <div class="modal-header">
+      <h2>声優で絞り込み</h2>
+      <button class="modal-close" onclick="closeModal('cv-picker-overlay')">✕</button>
+    </div>
+    <div class="modal-body" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+      <div class="maker-picker-input-area" onclick="document.getElementById('cv-picker-search').focus()">
+        <div id="cv-picker-selected-tags"></div>
+        <input type="text" id="cv-picker-search" placeholder="声優名を検索..." oninput="renderCvPicker()" autocomplete="off">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span id="cv-picker-count" style="font-size:11px;color:var(--text2)"></span>
+        <button type="button" class="btn-ghost btn-sm" onclick="clearCvPicker()">選択解除</button>
+      </div>
+      <div id="cv-picker-list" style="flex:1;overflow-y:auto;min-height:0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('cv-picker-overlay')">キャンセル</button>
+      <button class="btn-primary" onclick="applyCvPicker()">適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 削除確認 ── -->
+<div class="overlay" id="delete-overlay">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h2>削除確認</h2><button class="modal-close" onclick="closeModal('delete-overlay')">✕</button></div>
+    <div class="modal-body"><p id="delete-msg"></p></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('delete-overlay')">キャンセル</button>
+      <button class="btn-primary" style="background:var(--red)" id="delete-btn">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 画像ビューア ── -->
+<div class="img-viewer" id="img-viewer" onclick="this.classList.remove('open')">
+  <img id="img-viewer-img" src="" alt="">
+</div>
+
+<!-- ── トースト ── -->
+<div class="toast" id="toast"></div>
+
+<script src="imgpick.js"></script>
+<script>
+function debounce(fn,ms){var t;return function(){clearTimeout(t);t=setTimeout(fn,ms);}}
+const DB_KEY = 'av_anime_db_v1';
+const JSON_FILENAME = 'anime_data.json';
+let db = [], currentView = 'card', sortBy = 'added', sortDir = 'desc', editingId = null,
+    activeTags = [], activeMakers = [], activeCvs = [], filterEditing = false;
+let _jsonFileHandle = null;
+
+/* ── 永続化 ── */
+function load() {
+  try { db = JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch { db = []; }
+  db.forEach(a => {
+    if (typeof a.maker === 'string') a.maker = splitMakers(a.maker);
+    if (typeof a.cv === 'string')    a.cv    = splitCvs(a.cv);
+    if (!Array.isArray(a.maker)) a.maker = [];
+    if (!Array.isArray(a.cv))    a.cv    = [];
+  });
+}
+
+async function save() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  if (_jsonFileHandle) {
+    try {
+      const w = await _jsonFileHandle.createWritable();
+      await w.write(JSON.stringify(db, null, 2));
+      await w.close();
+    } catch(e) { console.warn('JSON書き込み失敗:', e); }
+  }
+}
+
+// 起動時：IndexedDB のハンドルを静かに復元
+async function restoreJsonFile() {
+  if (!('showOpenFilePicker' in window)) { _updateJsonBtn(false); return; }
+  const fh = await idbGetHandle();
+  if (!fh) { _updateJsonBtn(false); return; }
+  const perm = await fh.queryPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') { _updateJsonBtn(false); return; }
+  _jsonFileHandle = fh;
+  _updateJsonBtn(true);
+  try {
+    const file = await fh.getFile();
+    const text = await file.text();
+    const fileDb = JSON.parse(text);
+    if (Array.isArray(fileDb) && fileDb.length > 0) {
+      const lsLatest = db.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
+      const fLatest  = fileDb.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
+      if (fLatest > lsLatest) {
+        db = fileDb;
+        db.forEach(a => {
+          if (typeof a.maker === 'string') a.maker = splitMakers(a.maker);
+          if (typeof a.cv === 'string')    a.cv    = splitCvs(a.cv);
+          if (!Array.isArray(a.maker)) a.maker = [];
+          if (!Array.isArray(a.cv))    a.cv    = [];
+        });
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        render();
+      }
+    }
+  } catch {}
+}
+
+async function connectJsonFile() {
+  if (!('showOpenFilePicker' in window)) { toast('このブラウザは非対応です'); return; }
+  const existing = await idbGetHandle();
+  if (existing) {
+    const perm = await existing.requestPermission({ mode: 'readwrite' });
+    if (perm === 'granted') {
+      _jsonFileHandle = existing;
+      _updateJsonBtn(true);
+      toast('JSONファイルに再接続しました');
+      return;
+    }
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      types: [{ description: 'JSON', accept: {'application/json':['.json']} }],
+      suggestedName: JSON_FILENAME, multiple: false
+    });
+    if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') {
+      _jsonFileHandle = handle;
+      await idbSetHandle(handle);
+      const w = await handle.createWritable();
+      await w.write(JSON.stringify(db, null, 2));
+      await w.close();
+      _updateJsonBtn(true);
+      toast('JSONファイルを接続しました。以降は自動保存されます');
+    }
+  } catch {}
+}
+
+function _updateJsonBtn(connected) {
+  const btn = document.getElementById('btn-json');
+  if (!btn) return;
+  if (connected) {
+    btn.textContent = '✅ JSON同期中';
+    btn.style.color = 'var(--accent,#4caf50)';
+    btn.title = '接続済み。保存のたびに anime_data.json へ自動書き込み';
+  } else {
+    btn.textContent = '💾 JSON同期';
+    btn.style.color = '';
+    btn.title = 'クリックして anime_data.json と接続';
+  }
+}
+
+// IndexedDB でファイルハンドルを永続化
+function idbOpen() {
+  return new Promise((res,rej) => {
+    const req = indexedDB.open('anime_db_fsa', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('handles');
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = e => rej(e);
+  });
+}
+async function idbGetHandle() {
+  try { const d = await idbOpen(); return new Promise(res => { const r = d.transaction('handles').objectStore('handles').get('main'); r.onsuccess = () => res(r.result||null); r.onerror = () => res(null); }); } catch { return null; }
+}
+async function idbSetHandle(fh) {
+  try { const d = await idbOpen(); d.transaction('handles','readwrite').objectStore('handles').put(fh,'main'); } catch {}
+}
+
+/* ── ユーティリティ ── */
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function gv(id) { return (document.getElementById(id)?.value||'').trim(); }
+function sv(id, v) { const el = document.getElementById(id); if (el) el.value = v||''; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openImgView(url, pos) {
+  const img = document.getElementById('img-viewer-img');
+  img.src = url;
+  img.style.objectPosition = pos || 'center';
+  document.getElementById('img-viewer').classList.add('open');
+}
+
+function splitMakers(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean);
+}
+function splitCvs(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ── フィルタ済みリスト ── */
+function filtered() {
+  const q = gv('search').toLowerCase();
+  const w = gv('filter-watch');
+  return db.filter(a => {
+    if (w && a.watch !== w) return false;
+    if (activeTags.length) { const at = (a.tags||[]).map(t=>t.toLowerCase()); if (!activeTags.every(t=>at.includes(t))) return false; }
+    if (activeMakers.length) { const ms = splitMakers(a.maker); if (!activeMakers.some(m=>ms.includes(m))) return false; }
+    if (activeCvs.length) { const cs = splitCvs(a.cv); if (!activeCvs.some(c=>cs.includes(c))) return false; }
+    if (filterEditing && !a.editing) return false;
+    if (q) {
+      const hay = [a.title, a.kana, a.maker, a.cv, ...(a.tags||[]), a.memo,
+        ...(a.episodes||[]).map(e=>e.title)].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => {
+    let va, vb;
+    if (sortBy === 'title') { va = a.title; vb = b.title; }
+    else if (sortBy === 'kana') { va = a.kana||''; vb = b.kana||''; }
+    else if (sortBy === 'release') { va = a.release||''; vb = b.release||''; }
+    else { va = a.addedAt||''; vb = b.addedAt||''; }
+    const cmp = String(va).localeCompare(String(vb), 'ja');
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+}
+
+/* ── ビュー ── */
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-card').classList.toggle('active', v==='card');
+  document.getElementById('btn-large').classList.toggle('active', v==='large');
+  const g = document.getElementById('grid');
+  g.classList.toggle('large-grid', v==='large');
+  render();
+}
+
+/* ── 編集中フィルタ ── */
+function toggleEditingFilter() {
+  filterEditing = !filterEditing;
+  document.getElementById('btn-editing').classList.toggle('active', filterEditing);
+  render();
+}
+function toggleEditing(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  a.editing = !a.editing;
+  save(); render();
+}
+
+/* ── タグフィルタ ── */
+function toggleFilterPanel() { document.getElementById('filter-panel').classList.toggle('open'); document.getElementById('btn-filter').classList.toggle('active'); }
+
+function clearFilters() {
+  activeTags = []; activeMakers = []; activeCvs = []; pickerSelected = []; cvPickerSelected = [];
+  document.getElementById('filter-watch').value = '';
+  const bm = document.getElementById('btn-maker-picker');
+  bm.classList.remove('active'); bm.textContent = '🏢 メーカー';
+  const bc = document.getElementById('btn-cv-picker');
+  bc.classList.remove('active'); bc.textContent = '🎤 声優';
+  renderFilterMakers(); renderFilterCvs(); renderFilterTags(); render();
+}
+
+function renderFilterCvs() {
+  const all = {};
+  db.forEach(a => { splitCvs(a.cv).forEach(c => { all[c]=(all[c]||0)+1; }); });
+  const container = document.getElementById('filter-cvs-list');
+  container.innerHTML = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0],'ja')).map(([c,n]) =>
+    `<span class="filter-tag-chip${activeCvs.includes(c)?' active':''}" data-cv="${escHtml(c)}">${escHtml(c)} <span style="opacity:.6">${n}</span></span>`
+  ).join('');
+  container.querySelectorAll('.filter-tag-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = el.dataset.cv;
+      activeCvs.includes(c) ? activeCvs.splice(activeCvs.indexOf(c),1) : activeCvs.push(c);
+      renderFilterCvs(); render();
+    });
+  });
+}
+
+function renderFilterMakers() {
+  const all = {};
+  db.forEach(a => { splitMakers(a.maker).forEach(m => { all[m]=(all[m]||0)+1; }); });
+  const container = document.getElementById('filter-makers-list');
+  container.innerHTML = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0],'ja')).map(([m,c]) =>
+    `<span class="filter-tag-chip${activeMakers.includes(m)?' active':''}" data-maker="${escHtml(m)}">${escHtml(m)} <span style="opacity:.6">${c}</span></span>`
+  ).join('');
+  container.querySelectorAll('.filter-tag-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const m = el.dataset.maker;
+      activeMakers.includes(m) ? activeMakers.splice(activeMakers.indexOf(m),1) : activeMakers.push(m);
+      renderFilterMakers(); render();
+    });
+  });
+}
+
+function renderFilterTags() {
+  const all = {};
+  db.forEach(a => { (a.tags||[]).forEach(t => { all[t]=(all[t]||0)+1; }); });
+  const container = document.getElementById('filter-tags-list');
+  container.innerHTML = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0],'ja')).map(([t,n]) =>
+    `<span class="filter-tag-chip${activeTags.includes(t.toLowerCase())?' active':''}" data-tag="${escHtml(t)}">${escHtml(t)} <span style="opacity:.6">${n}</span></span>`
+  ).join('');
+  container.querySelectorAll('.filter-tag-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const t = el.dataset.tag.toLowerCase();
+      activeTags.includes(t) ? activeTags.splice(activeTags.indexOf(t),1) : activeTags.push(t);
+      renderFilterTags(); render();
+    });
+  });
+}
+
+/* ── メーカーピッカー ── */
+let pickerSelected = [];
+
+function openMakerPicker() {
+  pickerSelected = [...activeMakers];
+  document.getElementById('maker-picker-search').value = '';
+  renderMakerPicker();
+  document.getElementById('maker-picker-overlay').classList.add('open');
+}
+
+function renderMakerPickerSelectedTags() {
+  document.getElementById('maker-picker-selected-tags').innerHTML = pickerSelected.map((m,i) =>
+    `<span class="picker-sel-tag">${escHtml(m)}<button type="button" title="解除">✕</button></span>`
+  ).join('');
+  document.getElementById('maker-picker-selected-tags').querySelectorAll('.picker-sel-tag').forEach((tag, i) => {
+    tag.querySelector('button').addEventListener('click', e => {
+      e.stopPropagation();
+      pickerSelected.splice(i, 1);
+      renderMakerPicker();
+    });
+  });
+}
+
+function renderMakerPicker() {
+  const q = document.getElementById('maker-picker-search').value.trim().toLowerCase();
+  const all = {};
+  db.forEach(a => { splitMakers(a.maker).forEach(m => { all[m]=(all[m]||0)+1; }); });
+  let entries = Object.entries(all).sort((a,b) => a[0].localeCompare(b[0], 'ja'));
+  if (q) entries = entries.filter(([m]) => m.toLowerCase().includes(q));
+
+  renderMakerPickerSelectedTags();
+  document.getElementById('maker-picker-count').textContent =
+    `${entries.length}件${pickerSelected.length ? ' / ' + pickerSelected.length + '件選択中' : ''}`;
+
+  const list = document.getElementById('maker-picker-list');
+  list.innerHTML = entries.map(([m, n]) =>
+    `<div class="maker-picker-tag${pickerSelected.includes(m) ? ' selected' : ''}">
+      <span class="maker-picker-name">${escHtml(m)}</span>
+      <span class="maker-picker-count">${n}件</span>
+    </div>`
+  ).join('');
+
+  list.querySelectorAll('.maker-picker-tag').forEach((tag, i) => {
+    tag._maker = entries[i][0];
+    tag.addEventListener('click', () => {
+      const m = tag._maker;
+      const idx = pickerSelected.indexOf(m);
+      idx >= 0 ? pickerSelected.splice(idx, 1) : pickerSelected.push(m);
+      tag.classList.toggle('selected', pickerSelected.includes(m));
+      renderMakerPickerSelectedTags();
+      document.getElementById('maker-picker-count').textContent =
+        `${entries.length}件${pickerSelected.length ? ' / ' + pickerSelected.length + '件選択中' : ''}`;
+    });
+  });
+}
+
+function clearMakerPicker() { pickerSelected = []; renderMakerPicker(); }
+
+function applyMakerPicker() {
+  activeMakers = [...pickerSelected];
+  closeModal('maker-picker-overlay');
+  const btn = document.getElementById('btn-maker-picker');
+  btn.classList.toggle('active', activeMakers.length > 0);
+  btn.textContent = activeMakers.length ? `🏢 メーカー (${activeMakers.length})` : '🏢 メーカー';
+  renderFilterMakers(); render();
+}
+
+/* ── 声優ピッカー ── */
+let cvPickerSelected = [];
+
+function openCvPicker() {
+  cvPickerSelected = [...activeCvs];
+  document.getElementById('cv-picker-search').value = '';
+  renderCvPicker();
+  document.getElementById('cv-picker-overlay').classList.add('open');
+}
+
+function renderCvPickerSelectedTags() {
+  document.getElementById('cv-picker-selected-tags').innerHTML = cvPickerSelected.map((c,i) =>
+    `<span class="picker-sel-tag">${escHtml(c)}<button type="button" title="解除">✕</button></span>`
+  ).join('');
+  document.getElementById('cv-picker-selected-tags').querySelectorAll('.picker-sel-tag').forEach((tag, i) => {
+    tag.querySelector('button').addEventListener('click', e => {
+      e.stopPropagation();
+      cvPickerSelected.splice(i, 1);
+      renderCvPicker();
+    });
+  });
+}
+
+function renderCvPicker() {
+  const q = document.getElementById('cv-picker-search').value.trim().toLowerCase();
+  const all = {};
+  db.forEach(a => { splitCvs(a.cv).forEach(c => { all[c] = (all[c]||0)+1; }); });
+  let entries = Object.entries(all).sort((a,b) => a[0].localeCompare(b[0], 'ja'));
+  if (q) entries = entries.filter(([c]) => c.toLowerCase().includes(q));
+
+  renderCvPickerSelectedTags();
+  document.getElementById('cv-picker-count').textContent =
+    `${entries.length}件${cvPickerSelected.length ? ' / ' + cvPickerSelected.length + '件選択中' : ''}`;
+
+  const list = document.getElementById('cv-picker-list');
+  list.innerHTML = entries.map(([c, n]) =>
+    `<div class="maker-picker-tag${cvPickerSelected.includes(c) ? ' selected' : ''}">
+      <span class="maker-picker-name">${escHtml(c)}</span>
+      <span class="maker-picker-count">${n}件</span>
+    </div>`
+  ).join('');
+
+  list.querySelectorAll('.maker-picker-tag').forEach((tag, i) => {
+    tag._cv = entries[i][0];
+    tag.addEventListener('click', () => {
+      const c = tag._cv;
+      const idx = cvPickerSelected.indexOf(c);
+      idx >= 0 ? cvPickerSelected.splice(idx, 1) : cvPickerSelected.push(c);
+      tag.classList.toggle('selected', cvPickerSelected.includes(c));
+      renderCvPickerSelectedTags();
+      document.getElementById('cv-picker-count').textContent =
+        `${entries.length}件${cvPickerSelected.length ? ' / ' + cvPickerSelected.length + '件選択中' : ''}`;
+    });
+  });
+}
+
+function clearCvPicker() { cvPickerSelected = []; renderCvPicker(); }
+
+function applyCvPicker() {
+  activeCvs = [...cvPickerSelected];
+  closeModal('cv-picker-overlay');
+  const btn = document.getElementById('btn-cv-picker');
+  btn.classList.toggle('active', activeCvs.length > 0);
+  btn.textContent = activeCvs.length ? `🎤 声優 (${activeCvs.length})` : '🎤 声優';
+  renderFilterCvs(); render();
+}
+
+/* ── 作品情報URL ── */
+let formProductUrls = [];
+
+const SERVICE_NAMES = {
+  'getchu.com': 'Getchu', 'dlsite.com': 'DLsite', 'dmm.co.jp': 'DMM',
+  'fanza.com': 'FANZA', 'amazon.co.jp': 'Amazon', 'myanimelist.net': 'MAL',
+  'anidb.net': 'AniDB', 'vndb.org': 'VNDB',
+};
+
+function detectService(url) {
+  for (const [domain, name] of Object.entries(SERVICE_NAMES)) {
+    if (url.includes(domain)) return name;
+  }
+  try { return new URL(url).hostname; } catch { return 'リンク'; }
+}
+
+function renderProductUrlEditor() {
+  const wrap = document.getElementById('product-url-editor');
+  wrap.innerHTML = formProductUrls.map((u,i) =>
+    `<div class="product-url-row">
+      <input type="text" value="${escHtml(u)}" onchange="formProductUrls[${i}]=this.value.trim()" placeholder="https://...">
+      <button type="button" onclick="formProductUrls.splice(${i},1);renderProductUrlEditor()">✕</button>
+    </div>`
+  ).join('');
+}
+function addProductUrl() { formProductUrls.push(''); renderProductUrlEditor(); }
+
+/* ── メーカーチップ ── */
+let makerChips = [];
+
+function renderMakerChips() {
+  const area = document.getElementById('maker-chip-area');
+  area.innerHTML = makerChips.map((m,i) =>
+    `<span class="maker-chip">${escHtml(m)}<button type="button" onclick="removeMakerChip(${i})">✕</button></span>`
+  ).join('');
+  document.getElementById('f-maker').value = makerChips.join('、');
+}
+
+function addMakerChip(val) {
+  (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean).forEach(part => {
+    if (!makerChips.includes(part)) makerChips.push(part);
+  });
+  makerChips.sort((a,b) => a.localeCompare(b, 'ja'));
+  renderMakerChips();
+  document.getElementById('f-maker-input').value = '';
+}
+
+function removeMakerChip(i) {
+  makerChips.splice(i, 1);
+  renderMakerChips();
+}
+
+function makerKeyHandler(e) {
+  if (e.key === 'Enter') { e.preventDefault(); addMakerChip(e.target.value); }
+  if (e.key === 'Backspace' && e.target.value === '' && makerChips.length) {
+    makerChips.pop(); renderMakerChips();
+  }
+}
+
+function makerInputHandler() {
+  const input = document.getElementById('f-maker-input').value.trim();
+  const allMakers = [...new Set(db.flatMap(a => Array.isArray(a.maker) ? a.maker : splitMakers(a.maker)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ja'));
+  const filtered = allMakers.filter(m => (!input || m.includes(input)) && !makerChips.includes(m));
+  showSuggest('maker', filtered);
+}
+
+function initMakerChips(val) {
+  makerChips = splitMakers(val);
+  renderMakerChips();
+}
+
+/* ── 声優チップ ── */
+let cvChips = [];
+
+function renderCvChips() {
+  const area = document.getElementById('cv-chip-area');
+  area.innerHTML = cvChips.map((c,i) =>
+    `<span class="maker-chip">${escHtml(c)}<button type="button" onclick="removeCvChip(${i})">✕</button></span>`
+  ).join('');
+}
+
+function addCvChip(val) {
+  (val||'').split(/[、,，\n\/]+/).map(s=>s.trim()).filter(Boolean).forEach(part => {
+    if (!cvChips.includes(part)) cvChips.push(part);
+  });
+  cvChips.sort((a,b) => a.localeCompare(b, 'ja'));
+  renderCvChips();
+  document.getElementById('f-cv-input').value = '';
+}
+
+function removeCvChip(i) { cvChips.splice(i,1); renderCvChips(); }
+
+function cvKeyHandler(e) {
+  if (e.key === 'Enter') { e.preventDefault(); addCvChip(e.target.value); }
+  if (e.key === 'Backspace' && e.target.value === '' && cvChips.length) { cvChips.pop(); renderCvChips(); }
+}
+
+function cvInputHandler() {
+  const input = document.getElementById('f-cv-input').value.trim();
+  const allCvs = [...new Set(db.flatMap(a => Array.isArray(a.cv) ? a.cv : splitCvs(a.cv)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ja'));
+  const filtered = allCvs.filter(c => (!input || c.includes(input)) && !cvChips.includes(c));
+  showSuggest('cv', filtered);
+}
+
+function initCvChips(val) {
+  cvChips = splitCvs(val);
+  renderCvChips();
+}
+
+/* ── チップサジェスト共通 ── */
+function showSuggest(key, items) {
+  const list = document.getElementById(`${key}-suggest-list`);
+  if (!items.length) { list.style.display = 'none'; return; }
+  list.innerHTML = items.map(m =>
+    `<div class="chip-suggest-item" data-key="${key}" data-val="${escHtml(m)}" onmousedown="event.preventDefault()" onclick="pickSuggest(this)">${escHtml(m)}</div>`
+  ).join('');
+  list.style.display = 'block';
+}
+
+function pickSuggest(el) {
+  const key = el.dataset.key, val = el.dataset.val;
+  if (key === 'maker') { addMakerChip(val); document.getElementById('f-maker-input').focus(); makerInputHandler(); }
+  else                 { addCvChip(val);    document.getElementById('f-cv-input').focus();    cvInputHandler();    }
+}
+
+function hideSuggest(key) {
+  setTimeout(() => {
+    const list = document.getElementById(`${key}-suggest-list`);
+    if (list) list.style.display = 'none';
+  }, 150);
+}
+
+/* ── MAL（Jikan）から情報一括自動取得 ── */
+let _lastFetchedTitle = '';
+const _jikanDelay = ms => new Promise(r => setTimeout(r, ms));
+
+async function fetchFromMal() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title || title === _lastFetchedTitle) return;
+  _lastFetchedTitle = title;
+  try {
+    const r1 = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`);
+    const d1 = await r1.json();
+    if (!d1.data?.length) return;
+    const anime = d1.data[0]; const malId = anime.mal_id; const fetched = [];
+
+    // サムネイル
+    const thumbInput = document.getElementById('f-thumb');
+    if (!thumbInput.value.trim()) {
+      const imgUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || '';
+      if (imgUrl) { thumbInput.value = imgUrl; updateThumbPreview(); fetched.push('サムネイル'); }
+    }
+
+    // 発売日
+    const relInput = document.getElementById('f-release');
+    if (!relInput.value && anime.aired?.from) {
+      relInput.value = anime.aired.from.slice(0, 10);
+      fetched.push('発売日');
+    }
+
+    // 声優
+    if (cvChips.length === 0) {
+      await _jikanDelay(400);
+      const r2 = await fetch(`https://api.jikan.moe/v4/anime/${malId}/characters`);
+      const d2 = await r2.json();
+      const vaMap = new Map();
+      for (const c of (d2.data || [])) {
+        for (const v of (c.voice_actors || [])) {
+          if (v.language === 'Japanese' && !vaMap.has(v.person.mal_id)) {
+            vaMap.set(v.person.mal_id, v.person.name);
+            if (vaMap.size >= 30) break;
+          }
+        }
+        if (vaMap.size >= 30) break;
+      }
+      if (vaMap.size) {
+        const names = [];
+        for (const [id, romajiName] of vaMap) {
+          await _jikanDelay(350);
+          try {
+            const r3 = await fetch(`https://api.jikan.moe/v4/people/${id}`);
+            const d3 = await r3.json();
+            const p = d3.data;
+            names.push([p?.family_name, p?.given_name].filter(Boolean).join(' ').trim() || p?.name || romajiName);
+          } catch { names.push(romajiName); }
+        }
+        names.forEach(n => addCvChip(n));
+        fetched.push(`声優 ${names.length} 人`);
+      }
+    }
+
+    // エピソード一覧
+    await _jikanDelay(400);
+    const r4 = await fetch(`https://api.jikan.moe/v4/anime/${malId}/episodes?page=1`);
+    const d4 = await r4.json(); const epList = d4.data || [];
+
+    // エピソード動画サムネイル
+    await _jikanDelay(400);
+    const r5 = await fetch(`https://api.jikan.moe/v4/anime/${malId}/videos`);
+    const d5 = await r5.json();
+    const epThumbMap = new Map();
+    (d5.data?.episodes || []).forEach(ep => {
+      if (ep.images?.jpg?.image_url) epThumbMap.set(ep.mal_id, ep.images.jpg.image_url);
+    });
+
+    if (epList.length && formEps.length === 0) {
+      formEps = epList.map(ep => ({
+        id: uid(),
+        title: ep.title || ep.title_japanese || '',
+        url: '',
+        thumb: epThumbMap.get(ep.mal_id) || '',
+        watched: false
+      }));
+      renderEpEditor();
+      fetched.push(`エピソード ${epList.length} 話`);
+      const hasThumb = formEps.some(e => e.thumb);
+      document.getElementById('ep-thumb-pos-wrap').style.display = hasThumb ? '' : 'none';
+    }
+
+    if (fetched.length) toast(`「${anime.title}」から取得：${fetched.join(' / ')}`);
+  } catch(e) { console.warn('MAL取得エラー:', e); }
+}
+
+/* ── サムネイルプレビュー ── */
+function updateThumbPreview() {
+  const url = gv('f-thumb');
+  const pos = gv('f-thumb-pos') || 'center';
+  const prev = document.getElementById('thumb-preview');
+  if (url) {
+    prev.innerHTML = `<img src="${escHtml(url)}" style="object-position:${escHtml(pos)}" onerror="this.parentElement.innerHTML='▷'">`;
+  } else {
+    prev.innerHTML = '▷';
+  }
+}
+
+function setThumbPos(pos) {
+  document.getElementById('f-thumb-pos').value = pos || 'center';
+  document.querySelectorAll('#thumb-pos-grid .thumb-pos-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.pos === (pos || 'center'));
+  });
+  updateThumbPreview();
+}
+
+/* ── エピソードサムネ位置 ── */
+let formEpThumbPos = 'center';
+
+function setEpThumbPos(pos) {
+  formEpThumbPos = pos || 'center';
+  document.getElementById('ep-thumb-pos-val').value = formEpThumbPos;
+  document.querySelectorAll('#ep-thumb-pos-grid .thumb-pos-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.pos === formEpThumbPos);
+  });
+  const firstThumbUrl = formEps.find(e => e.thumb)?.thumb || '';
+  const prev = document.getElementById('ep-thumb-preview');
+  if (firstThumbUrl) {
+    prev.innerHTML = `<img src="${escHtml(firstThumbUrl)}" style="width:100%;height:100%;object-fit:cover;object-position:${escHtml(pos)};display:block" onerror="this.parentElement.innerHTML='▷'">`;
+  } else { prev.innerHTML = '▷'; }
+  const bg = document.getElementById('ep-thumb-pos-grid-bg');
+  if (firstThumbUrl) { bg.src = firstThumbUrl; bg.classList.add('show'); bg.onerror = () => bg.classList.remove('show'); }
+  else { bg.src = ''; bg.classList.remove('show'); }
+}
+
+/* ── エピソードエディタ ── */
+let formEps = [];
+
+function renderEpEditor() {
+  const wrap = document.getElementById('ep-editor');
+  wrap.innerHTML = formEps.map((ep, i) =>
+    `<div class="ep-editor-row" draggable="true" data-idx="${i}">
+      <span class="ep-drag">☰</span>
+      <input type="text" value="${escHtml(ep.title)}" placeholder="タイトル" data-field="title">
+      <input type="text" value="${escHtml(ep.url)}" placeholder="URL" data-field="url">
+      <input type="text" value="${escHtml(ep.thumb)}" placeholder="サムネURL" data-field="thumb">
+      <button type="button" onclick="formEps.splice(${i},1);renderEpEditor()">✕</button>
+    </div>`
+  ).join('');
+}
+
+function addEp() {
+  formEps.push({ id: uid(), title: '', url: '', thumb: '', watched: false });
+  renderEpEditor();
+}
+
+/* ── エピソード行HTML ── */
+function epRowHtml(animeId, ep, idx, epThumbPos) {
+  const label = ep.title || `エピソード${idx+1}`;
+  const pos = escHtml(epThumbPos || 'center');
+  const titleEl = ep.url
+    ? `<a class="ep-title-text ep-title-link" href="${escHtml(ep.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${escHtml(label)}</a>`
+    : `<span class="ep-title-text">${escHtml(label)}</span>`;
+  const thumbEl = ep.thumb
+    ? `<div class="ep-row-thumb" onclick="event.stopPropagation();openImgView('${escHtml(ep.thumb)}','${pos}')" title="プレビュー"><img src="${escHtml(ep.thumb)}" alt="" style="object-position:${pos}" onerror="this.parentElement.innerHTML='▷'"></div>`
+    : '';
+  return `<div class="ep-row" id="eprow-${animeId}-${ep.id}">
+    ${thumbEl}
+    <div class="ep-row-inner">
+      <span class="ep-num">${idx+1}</span>
+      ${titleEl}
+      <button class="ep-check${ep.watched?' on':''}" onclick="toggleEpWatch('${animeId}','${ep.id}')" title="${ep.watched?'視聴済み':'未視聴'}">✓</button>
+    </div>
+  </div>`;
+}
+
+function toggleEpWatch(animeId, epId) {
+  const a = db.find(x=>x.id===animeId); if (!a) return;
+  const ep = (a.episodes||[]).find(e=>e.id===epId); if (!ep) return;
+  ep.watched = !ep.watched;
+  save();
+  const btn = document.querySelector(`#eprow-${animeId}-${epId} .ep-check`);
+  if (btn) btn.classList.toggle('on', ep.watched);
+  render();
+}
+
+/* ── レンダリング ── */
+function render() {
+  renderFilterMakers(); renderFilterCvs(); renderFilterTags();
+  const list = filtered();
+  document.getElementById('count').textContent = list.length + '件';
+  renderCards(list);
+}
+var dRender=debounce(render,280);
+
+function renderCards(list) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = list.map(a => {
+    const w = a.watch || 'none';
+    const thumbEl = a.thumb
+      ? `<img loading="lazy" src="${escHtml(a.thumb)}" alt="" style="object-position:${escHtml(a.thumbPos||'center')}" onerror="this.style.display='none'">`
+      : `<span style="font-size:28px;color:var(--text2)">▷</span>`;
+    return `<div class="anime-card watch-${w}${a.editing?' editing':''}" onclick="openDetail('${a.id}')">
+      <div class="anime-thumb">${thumbEl}
+        ${a.editing ? `<span class="editing-badge">編集中</span>` : ''}
+      </div>
+      <div class="anime-card-actions">
+        <button class="card-act-btn${a.editing?' act-editing':''}" onclick="event.stopPropagation();toggleEditing('${a.id}')" title="編集中フラグ">✎</button>
+        <button class="card-act-btn" onclick="event.stopPropagation();openEdit('${a.id}')">編集</button>
+        <button class="card-act-btn del" onclick="event.stopPropagation();confirmDelete('${a.id}')">削除</button>
+      </div>
+      <div class="anime-card-body">
+        <div class="anime-card-title">${escHtml(a.title)}</div>
+        ${(a.tags||[]).length ? `<div class="card-tags" style="margin-top:4px">${a.tags.map(t=>`<span class="tag">${escHtml(t)}</span>`).join('')}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── 詳細モーダル ── */
+function openDetail(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  const eps = a.episodes || [];
+  const thumbHtml = a.thumb
+    ? `<div style="flex-shrink:0;width:clamp(120px,20vw,220px);aspect-ratio:3/4;border-radius:10px;overflow:hidden;cursor:zoom-in" onclick="openImgView('${escHtml(a.thumb)}','${escHtml(a.thumbPos||'center')}')"><img src="${escHtml(a.thumb)}" style="width:100%;height:100%;object-fit:cover;object-position:${escHtml(a.thumbPos||'center')}" onerror="this.style.display='none'"></div>`
+    : '';
+  const urlsHtml = (a.productUrls||[]).filter(u=>u).map(u =>
+    `<a href="${escHtml(u)}" target="_blank" rel="noopener" style="font-size:clamp(12px,1.6vw,20px)">${escHtml(detectService(u))}</a>`
+  ).join(' ');
+
+  const epThumbPos = a.epThumbPos || 'center';
+  const epListStyle = eps.length ? '' : ' style="display:none"';
+
+  const modal = document.getElementById('detail-modal');
+  modal.innerHTML = `
+    <div class="modal-header">
+      <h2 style="font-size:clamp(16px,2.5vw,28px)">${escHtml(a.title)}</h2>
+      <button class="modal-close" onclick="closeModal('detail-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        ${thumbHtml}
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-top:8px">
+            ${a.maker && splitMakers(a.maker).length ? `<div class="anime-detail-field"><label>メーカー / サークル</label><div class="detail-tags-row" style="margin-top:3px">${splitMakers(a.maker).map(m=>`<span class="tag">${escHtml(m)}</span>`).join('')}</div></div>` : ''}
+            ${a.cv && splitCvs(a.cv).length ? `<div class="anime-detail-field"><label>声優</label><div class="detail-tags-row" style="margin-top:3px">${splitCvs(a.cv).map(c=>`<span class="tag">${escHtml(c)}</span>`).join('')}</div></div>` : ''}
+            ${a.release ? `<div class="anime-detail-field"><label>発売日</label><span>${escHtml(a.release.replace(/-/g,'/'))}</span></div>` : ''}
+            ${(a.tags||[]).length ? `<div class="anime-detail-field"><label>タグ</label><div class="detail-tags-row" style="margin-top:3px;font-size:clamp(12px,1.6vw,20px)">${a.tags.map(t=>`<span class="tag">${escHtml(t)}</span>`).join('')}</div></div>` : ''}
+          </div>
+          ${urlsHtml ? `<div style="margin-top:8px">${urlsHtml}</div>` : ''}
+          ${a.memo ? `<div style="margin-top:8px;font-size:clamp(12px,1.5vw,18px);color:var(--text2);white-space:pre-wrap">${escHtml(a.memo)}</div>` : ''}
+        </div>
+      </div>
+      ${eps.length ? `
+      <div style="margin-top:16px">
+        <div style="font-size:9px;color:var(--text2);margin-bottom:3px">エピソード</div>
+        <div class="ep-list" id="ep-list-${a.id}"${epListStyle}>
+          ${eps.map((ep,i) => epRowHtml(a.id, ep, i, epThumbPos)).join('')}
+        </div>
+      </div>` : ''}
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn-ghost" onclick="openEdit('${a.id}')">編集</button>
+        <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="confirmDelete('${a.id}')">削除</button>
+      </div>
+    </div>`;
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+/* ── 追加 / 編集フォーム ── */
+function openAddModal() {
+  editingId = null;
+  formEps = [];
+  document.getElementById('form-title-h').textContent = 'アニメを追加';
+  ['f-title','f-kana','f-release','f-tags','f-memo','f-thumb'].forEach(id => sv(id,''));
+  sv('f-watch','');
+  initMakerChips(''); sv('f-maker-input','');
+  initCvChips(''); sv('f-cv-input','');
+  formProductUrls = []; renderProductUrlEditor();
+  setThumbPos('center'); updateThumbPreview();
+  renderEpEditor();
+  document.getElementById('ep-thumb-pos-wrap').style.display = 'none';
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function openEdit(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  editingId = id;
+  formEps = (a.episodes||[]).map(e => ({...e}));
+  document.getElementById('form-title-h').textContent = 'アニメ情報の編集';
+  sv('f-title', a.title); sv('f-kana', a.kana);
+  initMakerChips(a.maker||''); sv('f-maker-input','');
+  initCvChips(a.cv||''); sv('f-cv-input','');
+  sv('f-release', a.release);
+  sv('f-watch', a.watch||'');
+  formProductUrls = [...(a.productUrls || (a.productUrl ? [a.productUrl] : []))];
+  renderProductUrlEditor();
+  sv('f-tags', (a.tags||[]).join(' ')); sv('f-memo', a.memo); sv('f-thumb', a.thumb);
+  setThumbPos(a.thumbPos||'center'); updateThumbPreview();
+  renderEpEditor();
+  const hasThumb = formEps.some(e => e.thumb);
+  document.getElementById('ep-thumb-pos-wrap').style.display = hasThumb ? '' : 'none';
+  if (hasThumb) {
+    formEpThumbPos = a.epThumbPos || 'center';
+    setEpThumbPos(formEpThumbPos);
+  }
+  document.getElementById('form-overlay').classList.add('open');
+}
+
+function saveForm() {
+  const title = gv('f-title');
+  if (!title) { toast('タイトルを入力してください'); return; }
+  const tags = gv('f-tags').split(/\s+/).filter(Boolean);
+
+  // エピソードのフィールド値を回収
+  document.querySelectorAll('.ep-editor-row').forEach((row, i) => {
+    const inputs = row.querySelectorAll('input');
+    formEps[i].title = inputs[0]?.value.trim() || '';
+    formEps[i].url   = inputs[1]?.value.trim() || '';
+    formEps[i].thumb  = inputs[2]?.value.trim() || '';
+  });
+
+  const obj = {
+    title, kana: gv('f-kana'), maker: [...makerChips], cv: [...cvChips], release: gv('f-release'),
+    watch: gv('f-watch'),
+    productUrls: formProductUrls.filter(u=>u),
+    tags, memo: gv('f-memo'), thumb: gv('f-thumb'),
+    thumbPos: gv('f-thumb-pos')||'center',
+    episodes: formEps.map(e => ({...e})),
+    ...(document.getElementById('ep-thumb-pos-wrap').style.display !== 'none'
+      ? { epThumbPos: formEpThumbPos } : {})
+  };
+
+  if (editingId) {
+    const idx = db.findIndex(x=>x.id===editingId);
+    if (idx >= 0) { db[idx] = { ...db[idx], ...obj }; }
+  } else {
+    obj.id = uid();
+    obj.addedAt = new Date().toISOString();
+    db.push(obj);
+  }
+
+  const savedId = editingId;
+  save(); closeModal('form-overlay'); render();
+  if (savedId) openDetail(savedId);
+}
+
+/* ── 削除 ── */
+function confirmDelete(id) {
+  const a = db.find(x=>x.id===id); if (!a) return;
+  document.getElementById('delete-msg').textContent = `「${a.title}」を削除しますか？`;
+  document.getElementById('delete-btn').onclick = () => {
+    db = db.filter(x=>x.id!==id);
+    save(); closeModal('delete-overlay'); closeModal('detail-overlay'); render();
+    toast('削除しました');
+  };
+  document.getElementById('delete-overlay').classList.add('open');
+}
+
+/* ── グリッドイベント ── */
+document.getElementById('thumb-pos-grid').addEventListener('click', e => {
+  const btn = e.target.closest('.thumb-pos-btn');
+  if (!btn) return;
+  document.querySelectorAll('#thumb-pos-grid .thumb-pos-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('f-thumb-pos').value = btn.dataset.pos;
+  updateThumbPreview();
+});
+
+document.getElementById('ep-thumb-pos-grid').addEventListener('click', function(e) {
+  const btn = e.target.closest('.thumb-pos-btn');
+  if (!btn) return;
+  setEpThumbPos(btn.dataset.pos);
+});
+
+/* ── サイドバー ── */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+
+/* ── 起動 ── */
+load(); render(); restoreJsonFile();
+attachImagePicker(document.getElementById('f-thumb'));
+</script>
+<script src="update-ui.js"></script>
+</body>
+</html>

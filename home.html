@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOME — アダルトデータベース</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.home-hero { padding: 26px 4px 8px; }
+.home-hero h2 { font-size: 22px; }
+.home-hero p { color: var(--text2); margin: 6px 0 0; }
+.home-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 18px; }
+.home-card {
+  display: block; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 18px 18px 16px; color: var(--text); transition: transform .15s;
+}
+.home-card:hover { transform: translateY(-2px); text-decoration: none; }
+.home-card-title { font-size: 15px; font-weight: 700; color: var(--accent); }
+.home-card-count { font-size: 26px; font-weight: 700; margin-top: 6px; }
+.home-card-count small { font-size: 12px; color: var(--text2); font-weight: 400; margin-left: 4px; }
+.home-card-desc { font-size: 11.5px; color: var(--text2); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link active">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>HOME</h1>
+</header>
+
+<main>
+  <div class="home-hero">
+    <h2>アダルトデータベース</h2>
+    <p>見たい作品・女優・アニメ・漫画を、ジャンルごとに管理できます。</p>
+  </div>
+  <div class="home-cards">
+    <a class="home-card" href="index.html">
+      <div class="home-card-title">AV女優データ</div>
+      <div class="home-card-count" id="count-av">0<small>人</small></div>
+      <div class="home-card-desc">女優の情報・出演作品・SNS</div>
+    </a>
+    <a class="home-card" href="multi.html">
+      <div class="home-card-title">複数AVデータ</div>
+      <div class="home-card-count" id="count-multi">0<small>作品</small></div>
+      <div class="home-card-desc">複数の女優が出演する作品</div>
+    </a>
+    <a class="home-card" href="anime.html">
+      <div class="home-card-title">エロアニメデータ</div>
+      <div class="home-card-count" id="count-anime">0<small>作品</small></div>
+      <div class="home-card-desc">エピソード・視聴状況</div>
+    </a>
+    <a class="home-card" href="manga.html">
+      <div class="home-card-title">エロ漫画データ</div>
+      <div class="home-card-count" id="count-manga">0<small>作品</small></div>
+      <div class="home-card-desc">作者・シリーズ巻</div>
+    </a>
+    <a class="home-card" href="image.html">
+      <div class="home-card-title">エロ画像</div>
+      <div class="home-card-count"><small>準備中</small></div>
+      <div class="home-card-desc">メモ帳で機能の計画を書き留められます</div>
+    </a>
+  </div>
+</main>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+// 各ページの保存データから件数を表示（同じ端末・同じアプリ内のデータを読む）
+function countOf(key) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v.length : 0; }
+  catch { return 0; }
+}
+function setCount(id, n) {
+  const el = document.getElementById(id);
+  if (el) el.firstChild.textContent = n;
+}
+setCount('count-av', countOf('av_db_v1'));
+setCount('count-multi', countOf('av_multi_db_v1'));
+setCount('count-anime', countOf('av_anime_db_v1'));
+setCount('count-manga', countOf('av_manga_db_v1'));
+</script>
+<script src="import.js"></script>
+<script src="update-ui.js"></script>
+</body>
+</html>
