@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>エロアニメデータ — アダルトデータベース</title>
-<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="anime.css">
 </head>
@@ -34,7 +34,6 @@
   <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
   <h1>エロアニメデータ</h1>
   <div class="header-actions">
-    <button type="button" class="btn-ghost btn-sm" id="btn-json" onclick="connectJsonFile()" title="anime_data.json と接続してデータを常時同期">💾 JSON同期</button>
     <button type="button" class="btn-primary" onclick="openAddModal()">＋ 追加</button>
   </div>
 </header>
@@ -285,10 +284,8 @@
 <script>
 function debounce(fn,ms){var t;return function(){clearTimeout(t);t=setTimeout(fn,ms);}}
 const DB_KEY = 'av_anime_db_v1';
-const JSON_FILENAME = 'anime_data.json';
 let db = [], currentView = 'card', sortBy = 'added', sortDir = 'desc', editingId = null,
     activeTags = [], activeMakers = [], activeCvs = [], filterEditing = false;
-let _jsonFileHandle = null;
 
 /* ── 永続化 ── */
 function load() {
@@ -303,103 +300,6 @@ function load() {
 
 async function save() {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
-  if (_jsonFileHandle) {
-    try {
-      const w = await _jsonFileHandle.createWritable();
-      await w.write(JSON.stringify(db, null, 2));
-      await w.close();
-    } catch(e) { console.warn('JSON書き込み失敗:', e); }
-  }
-}
-
-// 起動時：IndexedDB のハンドルを静かに復元
-async function restoreJsonFile() {
-  if (!('showOpenFilePicker' in window)) { _updateJsonBtn(false); return; }
-  const fh = await idbGetHandle();
-  if (!fh) { _updateJsonBtn(false); return; }
-  const perm = await fh.queryPermission({ mode: 'readwrite' });
-  if (perm !== 'granted') { _updateJsonBtn(false); return; }
-  _jsonFileHandle = fh;
-  _updateJsonBtn(true);
-  try {
-    const file = await fh.getFile();
-    const text = await file.text();
-    const fileDb = JSON.parse(text);
-    if (Array.isArray(fileDb) && fileDb.length > 0) {
-      const lsLatest = db.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
-      const fLatest  = fileDb.reduce((m,a)=>Math.max(m, new Date(a.addedAt||0).getTime()), 0);
-      if (fLatest > lsLatest) {
-        db = fileDb;
-        db.forEach(a => {
-          if (typeof a.maker === 'string') a.maker = splitMakers(a.maker);
-          if (typeof a.cv === 'string')    a.cv    = splitCvs(a.cv);
-          if (!Array.isArray(a.maker)) a.maker = [];
-          if (!Array.isArray(a.cv))    a.cv    = [];
-        });
-        localStorage.setItem(DB_KEY, JSON.stringify(db));
-        render();
-      }
-    }
-  } catch {}
-}
-
-async function connectJsonFile() {
-  if (!('showOpenFilePicker' in window)) { toast('このブラウザは非対応です'); return; }
-  const existing = await idbGetHandle();
-  if (existing) {
-    const perm = await existing.requestPermission({ mode: 'readwrite' });
-    if (perm === 'granted') {
-      _jsonFileHandle = existing;
-      _updateJsonBtn(true);
-      toast('JSONファイルに再接続しました');
-      return;
-    }
-  }
-  try {
-    const [handle] = await window.showOpenFilePicker({
-      types: [{ description: 'JSON', accept: {'application/json':['.json']} }],
-      suggestedName: JSON_FILENAME, multiple: false
-    });
-    if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') {
-      _jsonFileHandle = handle;
-      await idbSetHandle(handle);
-      const w = await handle.createWritable();
-      await w.write(JSON.stringify(db, null, 2));
-      await w.close();
-      _updateJsonBtn(true);
-      toast('JSONファイルを接続しました。以降は自動保存されます');
-    }
-  } catch {}
-}
-
-function _updateJsonBtn(connected) {
-  const btn = document.getElementById('btn-json');
-  if (!btn) return;
-  if (connected) {
-    btn.textContent = '✅ JSON同期中';
-    btn.style.color = 'var(--accent,#4caf50)';
-    btn.title = '接続済み。保存のたびに anime_data.json へ自動書き込み';
-  } else {
-    btn.textContent = '💾 JSON同期';
-    btn.style.color = '';
-    btn.title = 'クリックして anime_data.json と接続';
-  }
-}
-
-// IndexedDB でファイルハンドルを永続化
-function idbOpen() {
-  return new Promise((res,rej) => {
-    const req = indexedDB.open('anime_db_fsa', 1);
-    req.onupgradeneeded = e => e.target.result.createObjectStore('handles');
-    req.onsuccess = e => res(e.target.result);
-    req.onerror   = e => rej(e);
-  });
-}
-async function idbGetHandle() {
-  try { const d = await idbOpen(); return new Promise(res => { const r = d.transaction('handles').objectStore('handles').get('main'); r.onsuccess = () => res(r.result||null); r.onerror = () => res(null); }); } catch { return null; }
-}
-async function idbSetHandle(fh) {
-  try { const d = await idbOpen(); d.transaction('handles','readwrite').objectStore('handles').put(fh,'main'); } catch {}
 }
 
 /* ── ユーティリティ ── */
@@ -1185,9 +1085,10 @@ function toggleSidebar() {
 }
 
 /* ── 起動 ── */
-load(); render(); restoreJsonFile();
+load(); render();
 attachImagePicker(document.getElementById('f-thumb'));
 </script>
+<script src="common.js"></script>
 <script src="update-ui.js"></script>
 </body>
 </html>

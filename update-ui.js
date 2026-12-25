@@ -12,4 +12,5 @@
   btn.textContent = '⟳ 更新';
   btn.addEventListener('click', () => window.avUpdate.run());
   box.appendChild(btn);
+  if (window.avUpdate.check) window.avUpdate.check().then(newer => { if (newer) btn.textContent = '⟳ 更新 ●'; }).catch(() => {});
 })();

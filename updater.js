@@ -11,7 +11,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const APP_DIR = __dirname;
 const BACKUP_DIR = path.join(APP_DIR, '..', 'app-backup');
 const NAME_OK = /^[A-Za-z0-9_-]+\.(html|css|js|json|svg)$/;
-const REQUIRED = ['main.js', 'preload.js', 'updater.js', 'update-ui.js', 'package.json', 'version.json', 'home.html'];
+const REQUIRED = ['main.js', 'preload.js', 'updater.js', 'update-ui.js', 'package.json', 'version.json', 'home.html', 'images.js', 'store.js', 'app-icon.js', 'common.js'];
 
 const currentVersion = () => {
   try { return JSON.parse(fs.readFileSync(path.join(APP_DIR, 'version.json'), 'utf8')).version || 0; }
@@ -80,6 +80,11 @@ async function runUpdate(win) {
   app.relaunch();
   app.quit();
 }
+
+ipcMain.handle('av-update-check', async () => {
+  try { return (await download()).version > currentVersion(); }
+  catch { return false; }
+});
 
 let busy = false;
 ipcMain.handle('av-update', async (event) => {

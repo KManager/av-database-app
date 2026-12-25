@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>エロ画像 - アダルトデータベース</title>
-<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <style>
 .construction-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 40vh; gap: 12px; color: var(--text2); }
@@ -17,6 +17,17 @@
 .memo-save-row { display: flex; justify-content: flex-end; margin-top: 4px; gap: 4px; align-items: center; }
 .memo-saved-msg { font-size: 9px; color: var(--accent); opacity: 0; transition: opacity .3s; }
 .memo-saved-msg.show { opacity: 1; }
+.gallery-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; align-items: center; }
+.gallery-add input[type=text], .gallery-add textarea { background: var(--surface); color: var(--text); border: 0; border-radius: 12px; padding: 8px 12px; }
+.gallery-add textarea { flex: 1; min-width: 260px; }
+.gallery-note { font-size: 11px; color: var(--text2); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; position: relative; }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; cursor: pointer; display: block; }
+.gallery figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; font-size: 11px; align-items: center; }
+.gallery-view { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 500; align-items: center; justify-content: center; }
+.gallery-view.show { display: flex; }
+.gallery-view img { max-width: 95vw; max-height: 95vh; }
 </style>
 </head>
 <body>
@@ -47,14 +58,19 @@
 </header>
 
 <main>
-  <div class="construction-wrap">
-    <div class="construction-icon">🚧</div>
-    <div class="construction-label">工事中</div>
+  <div class="gallery-add">
+    <input type="text" id="img-title" placeholder="タイトル（任意）">
+    <textarea id="img-urls" rows="2" placeholder="画像のURL（1行に1つ）"></textarea>
+    <button type="button" class="btn-primary" onclick="addUrls()">追加</button>
+    <label class="btn-ghost">パソコンの画像を選ぶ<input type="file" id="img-files" accept="image/*" multiple hidden></label>
   </div>
+  <p class="gallery-note">パソコンの画像は場所を記録するだけです。ファイルを移動すると表示されなくなります。</p>
+  <div class="gallery" id="gallery"></div>
+  <div class="gallery-view" id="gallery-view"><img alt=""></div>
 
   <div class="memo-section">
-    <label>構築メモ・指示</label>
-    <textarea id="memo" placeholder="このページに追加する機能・仕様のメモを記入..."></textarea>
+    <label>メモ</label>
+    <textarea id="memo" placeholder="メモを記入..."></textarea>
     <div class="memo-save-row">
       <span class="memo-saved-msg" id="saved-msg">保存しました</span>
       <button type="button" class="btn-primary btn-sm" onclick="saveMemo()">保存</button>
@@ -86,7 +102,58 @@ document.addEventListener('keydown', e => {
 });
 
 loadMemo();
+
+const IMG_KEY = 'av_image_db_v1';
+const images = () => { try { return JSON.parse(localStorage.getItem(IMG_KEY)) || []; } catch { return []; } };
+const view = document.getElementById('gallery-view');
+view.onclick = () => view.classList.remove('show');
+
+function addImages(srcs) {
+  const title = document.getElementById('img-title').value.trim();
+  const list = images();
+  const added = srcs.map(src => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title, src, addedAt: new Date().toISOString() }));
+  localStorage.setItem(IMG_KEY, JSON.stringify(added.concat(list)));
+  document.getElementById('img-title').value = '';
+  drawGallery();
+}
+function addUrls() {
+  const box = document.getElementById('img-urls');
+  const urls = box.value.split(/\s+/).filter(u => /^https?:\/\//i.test(u));
+  if (!urls.length) { alert('http で始まる画像のURLを入力してください。'); return; }
+  addImages(urls);
+  box.value = '';
+}
+document.getElementById('img-files').addEventListener('change', e => {
+  const paths = window.avApp ? [...e.target.files].map(f => window.avApp.filePath(f)).filter(Boolean) : [];
+  if (paths.length) addImages(paths.map(p => 'file:///' + encodeURI(p.replace(/\\/g, '/').replace(/^\//, '')).replace(/#/g, '%23').replace(/\?/g, '%3F')));
+  e.target.value = '';
+});
+function drawGallery() {
+  const g = document.getElementById('gallery');
+  g.textContent = '';
+  for (const item of images()) {
+    const fig = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = item.src; img.loading = 'lazy'; img.alt = item.title || '画像';
+    img.onclick = () => { view.querySelector('img').src = item.src; view.classList.add('show'); };
+    const cap = document.createElement('figcaption');
+    const name = document.createElement('span'); name.textContent = item.title || '';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-ghost btn-sm'; del.textContent = '削除';
+    del.onclick = () => {
+      if (!confirm('この画像を一覧から削除しますか？')) return;
+      localStorage.setItem(IMG_KEY, JSON.stringify(images().filter(x => x.id !== item.id)));
+      drawGallery();
+    };
+    cap.append(name, del);
+    fig.id = 'img-' + item.id;
+    fig.append(img, cap);
+    g.appendChild(fig);
+  }
+}
+function openDetail(id) { const img = document.querySelector('#img-' + CSS.escape(id) + ' img'); if (img) img.click(); }
+drawGallery();
 </script>
+<script src="common.js"></script>
 <script src="update-ui.js"></script>
 </body>
 </html>

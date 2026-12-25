@@ -1,6 +1,6 @@
 // データのバックアップと取り込み(av-data-backup*.json)
 (function () {
-  const KEYS = [['av_db_v1', 'AV女優'], ['av_multi_db_v1', '複数AV'], ['av_anime_db_v1', 'エロアニメ'], ['av_manga_db_v1', 'エロ漫画']];
+  const KEYS = [['av_db_v1', 'AV女優'], ['av_multi_db_v1', '複数AV'], ['av_anime_db_v1', 'エロアニメ'], ['av_manga_db_v1', 'エロ漫画'], ['av_image_db_v1', 'エロ画像']];
   const okId = id => typeof id === 'string' && /^[A-Za-z0-9_-]+$/.test(id);
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return null; } };
@@ -52,6 +52,33 @@
     a.click();
   }
 
+  // 控えの時点の内容にまるごと戻す（控えに含まれない種類は変えない）
+  async function restore() {
+    const text = await window.avApp.pickBackup();
+    if (text === null) return;
+    const json = JSON.parse(text);
+    if (json.app !== 'av-database-data' || !json.data) throw new Error('バックアップのファイルではありません');
+    const rows = KEYS.filter(([key]) => Array.isArray(json.data[key]));
+    if (!rows.length) throw new Error('復元できるデータがありません');
+    const summary = rows.map(([key, label]) => `${label}：${(read(key) || []).length}件 → ${json.data[key].length}件`).join('\n');
+    if (!confirm(`控えの内容に置き換えます。\n\n${summary}\n\n今の内容は、置き換える前に自動で控えを取ります。`)) return;
+    const now = {};
+    for (const [key] of KEYS) now[key] = read(key) || [];
+    now.image_page_memo = localStorage.getItem('image_page_memo') || '';
+    if (rows.some(([key]) => now[key].length) && !await window.avApp.autoBackup(JSON.stringify({ app: 'av-database-data', data: now }), true)) throw new Error('今の内容の控えが取れないため中止しました');
+    for (const [key] of rows) {
+      const list = json.data[key].filter(x => x && typeof x === 'object');
+      for (const item of list) {
+        if (!okId(item.id)) item.id = newId();
+        for (const child of [...(item.episodes || []), ...(item.volumes || [])]) if (!okId(child.id)) child.id = newId();
+      }
+      localStorage.setItem(key, JSON.stringify(list));
+    }
+    if (typeof json.data.image_page_memo === 'string') localStorage.setItem('image_page_memo', json.data.image_page_memo);
+    alert('復元しました。');
+    location.reload();
+  }
+
   const main = document.querySelector('main');
   if (!main) return;
   const input = document.createElement('input');
@@ -74,4 +101,14 @@
   save.style.margin = '22px 10px 0 0';
   save.addEventListener('click', exportData);
   main.append(save, btn, input);
+  if (!window.avApp) return;
+  const extra = (id, label, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-ghost'; b.id = id; b.textContent = label;
+    b.style.margin = '22px 0 0 10px';
+    b.addEventListener('click', fn);
+    main.appendChild(b);
+  };
+  extra('btn-restore', '⟲ 控えから復元', () => restore().catch(e => alert('復元できませんでした。\n' + e.message)));
+  extra('btn-backups', '📁 自動の控えを開く', () => window.avApp.openBackups());
 })();
