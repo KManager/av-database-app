@@ -957,13 +957,16 @@ function openDetail(id) {
           ${a.memo ? `<div style="margin-top:8px;font-size:clamp(12px,1.5vw,18px);color:var(--text2);white-space:pre-wrap">${escHtml(a.memo)}</div>` : ''}
         </div>
       </div>
-      ${eps.length ? `
       <div style="margin-top:16px">
-        <div style="font-size:9px;color:var(--text2);margin-bottom:3px">エピソード</div>
+        <div class="works-head">
+          <span>エピソード (${eps.length}話)</span>
+          <button type="button" class="btn-primary btn-sm" id="btn-add-work" onclick="openQuickAdd('${a.id}')">＋ エピソードを追加</button>
+        </div>
+        <div id="av-addwork"></div>
         <div class="ep-list" id="ep-list-${a.id}"${epListStyle}>
           ${eps.map((ep,i) => epRowHtml(a.id, ep, i, epThumbPos)).join('')}
         </div>
-      </div>` : ''}
+      </div>
       <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
         <button class="btn-ghost" onclick="openEdit('${a.id}')">編集</button>
         <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="confirmDelete('${a.id}')">削除</button>
@@ -1088,6 +1091,7 @@ function toggleSidebar() {
 load(); render();
 attachImagePicker(document.getElementById('f-thumb'));
 </script>
+<script src="quickadd.js"></script>
 <script src="common.js"></script>
 <script src="extras.js"></script>
 <script src="ui.js"></script>
