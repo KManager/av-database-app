@@ -11,7 +11,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const APP_DIR = __dirname;
 const BACKUP_DIR = path.join(APP_DIR, '..', 'app-backup');
 const NAME_OK = /^[A-Za-z0-9_-]+\.(html|css|js|json|svg)$/;
-const REQUIRED = ['main.js', 'preload.js', 'updater.js', 'update-ui.js', 'package.json', 'version.json', 'home.html', 'images.js', 'store.js', 'app-icon.js', 'common.js', 'tools.js', 'extras.js', 'lock.html', 'trash.html', 'check.html'];
+const REQUIRED = ['main.js', 'preload.js', 'updater.js', 'update-ui.js', 'package.json', 'version.json', 'home.html', 'images.js', 'store.js', 'app-icon.js', 'common.js', 'tools.js', 'extras.js', 'lock.html', 'trash.html', 'check.html', 'ui.js', 'settings.html'];
 
 const currentVersion = () => {
   try { return JSON.parse(fs.readFileSync(path.join(APP_DIR, 'version.json'), 'utf8')).version || 0; }

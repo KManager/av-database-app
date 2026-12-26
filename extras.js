@@ -4,7 +4,7 @@
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 
   const nav = document.querySelector('.sidebar-nav');
-  if (nav) for (const [href, label] of [['trash.html', '🗑 ごみ箱'], ['check.html', '🔍 リンク点検']]) {
+  if (nav) for (const [href, label] of [['trash.html', '🗑 ごみ箱'], ['check.html', '🔍 リンク点検'], ['settings.html', '⚙ 設定']]) {
     const a = document.createElement('a');
     a.href = href; a.className = 'sidebar-link' + (page + '.html' === href ? ' active' : ''); a.textContent = label;
     nav.appendChild(a);
