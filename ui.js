@@ -12,13 +12,13 @@
   body.av-side .sidebar-toggle, body.av-side .sidebar-close { display: none; }
   body.av-side .sidebar-overlay { display: none; }
 }
-.av-fab-menu { position: fixed; right: 18px; top: 58px; z-index: 120; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
+.av-fab-menu { position: fixed; right: 8px; top: 44px; z-index: 120; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
 .av-fab-menu.show { display: flex; }
 .av-fab-menu a { background: var(--surface2); color: var(--text); border-radius: 999px; padding: 9px 16px; box-shadow: var(--shadow); }
 [data-initial]::after { content: attr(data-initial); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 44px; font-weight: 700; color: #c9a961; pointer-events: none; }
 [data-initial] > span:not([class]) { display: none; }
-body.av-page-anime #grid, body.av-page-manga #grid { padding-left: 18px; padding-right: 18px; }
+body.av-page-anime #grid, body.av-page-manga #grid { padding-left: 8px; padding-right: 8px; }
 .toolbar .av-bar { margin: 0; }
 .av-nav { position: fixed; top: 50%; z-index: 1000; width: 42px; height: 64px; border: 0; border-radius: 14px; background: rgba(0,0,0,.75); color: #d4af37; font-size: 26px; cursor: pointer; display: none; }
 .av-nav.show { display: block; }

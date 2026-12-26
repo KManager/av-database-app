@@ -10,18 +10,18 @@
 .construction-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 40vh; gap: 12px; color: var(--text2); }
 .construction-icon { font-size: 48px; }
 .construction-label { font-size: 14px; font-weight: 700; color: var(--text2); }
-.memo-section { max-width: 640px; margin: 16px auto; padding: 0 8px; }
+.memo-section { max-width: none; margin: 6px auto; padding: 0; }
 .memo-section label { display: block; font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
 .memo-section textarea { width: 100%; min-height: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 11px; padding: 6px 8px; resize: vertical; box-sizing: border-box; }
 .memo-section textarea:focus { outline: none; border-color: var(--accent); }
 .memo-save-row { display: flex; justify-content: flex-end; margin-top: 4px; gap: 4px; align-items: center; }
 .memo-saved-msg { font-size: 9px; color: var(--accent); opacity: 0; transition: opacity .3s; }
 .memo-saved-msg.show { opacity: 1; }
-.gallery-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; align-items: center; }
+.gallery-add { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; align-items: center; }
 .gallery-add input[type=text], .gallery-add textarea { background: var(--surface); color: var(--text); border: 0; border-radius: 12px; padding: 8px 12px; }
 .gallery-add textarea { flex: 1; min-width: 260px; }
 .gallery-note { font-size: 11px; color: var(--text2); }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px; }
 .gallery figure { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; position: relative; }
 .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; cursor: pointer; display: block; }
 .gallery figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; font-size: 11px; align-items: center; }

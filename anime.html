@@ -944,10 +944,10 @@ function openDetail(id) {
       <button class="modal-close" onclick="closeModal('detail-overlay')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="display:flex;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
         ${thumbHtml}
         <div style="flex:1;min-width:200px">
-          <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-top:8px">
+          <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:8px">
             ${a.maker && splitMakers(a.maker).length ? `<div class="anime-detail-field"><label>メーカー / サークル</label><div class="detail-tags-row" style="margin-top:3px">${splitMakers(a.maker).map(m=>`<span class="tag">${escHtml(m)}</span>`).join('')}</div></div>` : ''}
             ${a.cv && splitCvs(a.cv).length ? `<div class="anime-detail-field"><label>声優</label><div class="detail-tags-row" style="margin-top:3px">${splitCvs(a.cv).map(c=>`<span class="tag">${escHtml(c)}</span>`).join('')}</div></div>` : ''}
             ${a.release ? `<div class="anime-detail-field"><label>発売日</label><span>${escHtml(a.release.replace(/-/g,'/'))}</span></div>` : ''}
@@ -957,7 +957,7 @@ function openDetail(id) {
           ${a.memo ? `<div style="margin-top:8px;font-size:clamp(12px,1.5vw,18px);color:var(--text2);white-space:pre-wrap">${escHtml(a.memo)}</div>` : ''}
         </div>
       </div>
-      <div style="margin-top:16px">
+      <div style="margin-top:8px">
         <div class="works-head">
           <span>エピソード (${eps.length}話)</span>
           <button type="button" class="btn-primary btn-sm" id="btn-add-work" onclick="openQuickAdd('${a.id}')">＋ エピソードを追加</button>
@@ -967,7 +967,7 @@ function openDetail(id) {
           ${eps.map((ep,i) => epRowHtml(a.id, ep, i, epThumbPos)).join('')}
         </div>
       </div>
-      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
         <button class="btn-ghost" onclick="openEdit('${a.id}')">編集</button>
         <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="confirmDelete('${a.id}')">削除</button>
       </div>
