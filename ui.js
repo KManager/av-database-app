@@ -7,8 +7,8 @@
   const style = document.createElement('style');
   style.textContent = `
 @media (min-width: 900px) {
-  body.av-side { padding-left: 200px; }
-  body.av-side .sidebar { transform: none; transition: none; width: 200px; border-radius: 0; z-index: 90; }
+  body.av-side { padding-left: 144px; }
+  body.av-side .sidebar { transform: none; transition: none; width: 144px; border-radius: 0; z-index: 90; }
   body.av-side .sidebar-toggle, body.av-side .sidebar-close { display: none; }
   body.av-side .sidebar-overlay { display: none; }
 }
