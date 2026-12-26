@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>リンク点検 - アダルトデータベース</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.tool-row { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+.tool-row span { flex: 1; word-break: break-all; }
+.tool-row small { color: var(--accent); }
+.tool-head { display: flex; gap: 10px; align-items: center; margin-top: 16px; color: var(--text2); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>リンク点検</h1>
+</header>
+<main>
+  <div class="tool-head"><button type="button" class="btn-primary" id="start">点検を始める</button><span id="progress">登録したURLのサイトへ、順に接続して確かめます。</span></div>
+  <div id="list"></div>
+</main>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+(() => {
+  const SOURCES = [['av_db_v1', 'index.html'], ['av_multi_db_v1', 'multi.html'], ['av_anime_db_v1', 'anime.html'], ['av_manga_db_v1', 'manga.html'], ['av_image_db_v1', 'image.html']];
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+  function collect() {
+    const map = new Map();
+    for (const [key, page] of SOURCES) for (const item of read(key)) {
+      const walk = v => {
+        if (typeof v === 'string') {
+          if (!/^(https?|file):/i.test(v)) return;
+          if (!map.has(v)) map.set(v, { name: item.name || item.title || '(画像)', href: page + '?open=' + encodeURIComponent(item.id) });
+        } else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+      };
+      walk(item);
+    }
+    return [...map];
+  }
+  const button = document.getElementById('start');
+  button.onclick = async () => {
+    const all = collect(), list = document.getElementById('list'), progress = document.getElementById('progress');
+    list.textContent = ''; button.disabled = true;
+    let broken = 0, unknown = 0;
+    for (let i = 0; i < all.length; i += 8) {
+      const part = all.slice(i, i + 8);
+      const result = await window.avApp.checkLinks(part.map(p => p[0]));
+      part.forEach(([url, info], n) => {
+        if (result[n] === 'ok') return;
+        if (result[n] === 'broken') broken++; else unknown++;
+        const row = document.createElement('div'); row.className = 'tool-row';
+        const state = document.createElement('small'); state.textContent = result[n] === 'broken' ? '切れています' : '確認できません';
+        const text = document.createElement('span'); text.textContent = info.name + '　' + url;
+        const a = document.createElement('a'); a.href = info.href; a.textContent = '開く';
+        row.append(state, text, a);
+        if (result[n] === 'broken') list.prepend(row); else list.appendChild(row);
+      });
+      progress.textContent = Math.min(i + 8, all.length) + ' / ' + all.length + ' 件（切れ ' + broken + '・確認できない ' + unknown + '）';
+    }
+    if (!all.length) progress.textContent = '点検するURLがありません';
+    button.disabled = false;
+  };
+})();
+</script>
+<script src="common.js"></script>
+<script src="extras.js"></script>
+<script src="update-ui.js"></script>
+</body>
+</html>

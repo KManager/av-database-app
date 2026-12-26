@@ -4,12 +4,27 @@
 
   const setItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
-    try { setItem.call(this, key, value); }
+    try {
+      if (KEYS.includes(key)) keepDeleted(this, key, value);
+      setItem.call(this, key, value);
+    }
     catch (e) {
       setTimeout(() => alert('保存できませんでした。今の変更は残っていません。\n容量がいっぱいの可能性があります。先に HOME の「バックアップ」を押してください。'), 0);
       throw e;
     }
   };
+
+  function keepDeleted(storage, key, value) {
+    let before, after;
+    try { before = JSON.parse(storage.getItem(key)) || []; after = JSON.parse(value) || []; } catch { return; }
+    const ids = new Set(after.map(x => x && x.id));
+    const gone = before.filter(x => x && x.id && !ids.has(x.id));
+    if (!gone.length) return;
+    let trash = [];
+    try { trash = JSON.parse(storage.getItem('av_trash_v1')) || []; } catch { /* 作り直す */ }
+    const at = new Date().toISOString();
+    setItem.call(storage, 'av_trash_v1', JSON.stringify(gone.map(item => ({ key, item, at })).concat(trash).slice(0, 200)));
+  }
 
   function snapshot() {
     const data = {};
@@ -17,6 +32,7 @@
       try { data[key] = JSON.parse(localStorage.getItem(key)) || []; } catch { return null; }
     }
     data.image_page_memo = localStorage.getItem('image_page_memo') || '';
+    try { data.av_marks_v1 = JSON.parse(localStorage.getItem('av_marks_v1')) || {}; } catch { data.av_marks_v1 = {}; }
     return data;
   }
 

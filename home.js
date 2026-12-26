@@ -32,6 +32,11 @@
     else hits.slice(0, 50).forEach(i => out.appendChild(link(i)));
   });
 
+  const recent = document.getElementById('home-recent');
+  const latest = all().filter(i => i.x.addedAt).sort((a, b) => String(b.x.addedAt).localeCompare(String(a.x.addedAt))).slice(0, 8);
+  if (!latest.length) recent.textContent = 'まだありません';
+  else latest.forEach(i => recent.appendChild(link(i)));
+
   document.getElementById('btn-random').addEventListener('click', () => {
     const list = all();
     box.value = '';

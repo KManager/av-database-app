@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ごみ箱 - アダルトデータベース</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.tool-row { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+.tool-row span { flex: 1; word-break: break-all; }
+.tool-row small { color: var(--accent); }
+.tool-head { display: flex; gap: 10px; align-items: center; margin-top: 16px; color: var(--text2); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">アダルトデータベース</span>
+    <button class="sidebar-close" onclick="toggleSidebar()" title="閉じる">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="home.html" class="sidebar-link">🏠 HOME</a>
+    <span class="sidebar-section-label">AV</span>
+    <a href="index.html" class="sidebar-link">AV女優データ</a>
+    <a href="multi.html" class="sidebar-link">複数AVデータ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">アニメ・漫画</span>
+    <a href="anime.html" class="sidebar-link">エロアニメデータ</a>
+    <a href="manga.html" class="sidebar-link">エロ漫画データ</a>
+    <span class="sidebar-section-label" style="margin-top:8px">その他</span>
+    <a href="image.html" class="sidebar-link">エロ画像</a>
+  </nav>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<header>
+  <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+  <h1>ごみ箱</h1>
+</header>
+<main>
+  <div class="tool-head"><span>削除した登録を戻せます（新しい順、200件まで）。作品欄の1行などの削除は対象外です。</span><button type="button" class="btn-ghost btn-sm" id="empty">ごみ箱を空にする</button></div>
+  <div id="list"></div>
+</main>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('show');
+}
+(() => {
+  const LABEL = { av_db_v1: 'AV女優', av_multi_db_v1: '複数AV', av_anime_db_v1: 'アニメ', av_manga_db_v1: '漫画', av_image_db_v1: '画像' };
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+  const list = document.getElementById('list');
+  const without = t => read('av_trash_v1').filter(x => !(x.at === t.at && x.key === t.key && x.item.id === t.item.id));
+  const button = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-ghost btn-sm'; b.textContent = text; b.onclick = fn; return b; };
+  function draw() {
+    list.textContent = '';
+    const items = read('av_trash_v1');
+    if (!items.length) list.textContent = 'ごみ箱は空です';
+    for (const t of items) {
+      const row = document.createElement('div'); row.className = 'tool-row';
+      const kind = document.createElement('small'); kind.textContent = LABEL[t.key] || '';
+      const name = document.createElement('span'); name.textContent = t.item.name || t.item.title || '(無題)';
+      row.append(kind, name, button('元に戻す', () => {
+        if (!LABEL[t.key]) return;
+        const now = read(t.key);
+        if (!now.some(x => x.id === t.item.id)) localStorage.setItem(t.key, JSON.stringify(now.concat(t.item)));
+        localStorage.setItem('av_trash_v1', JSON.stringify(without(t)));
+        draw();
+      }), button('完全に削除', () => {
+        if (!confirm('完全に削除すると戻せません。削除しますか？')) return;
+        localStorage.setItem('av_trash_v1', JSON.stringify(without(t)));
+        draw();
+      }));
+      list.appendChild(row);
+    }
+  }
+  document.getElementById('empty').onclick = () => {
+    if (!confirm('ごみ箱の中身をすべて消します。戻せません。')) return;
+    localStorage.setItem('av_trash_v1', '[]');
+    draw();
+  };
+  draw();
+})();
+</script>
+<script src="common.js"></script>
+<script src="extras.js"></script>
+<script src="update-ui.js"></script>
+</body>
+</html>

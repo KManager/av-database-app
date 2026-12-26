@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>パスワード</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.lock-box { max-width: 340px; margin: 60px auto; display: flex; flex-direction: column; gap: 10px; }
+.lock-box input { background: var(--surface); color: var(--text); border: 0; border-radius: 999px; padding: 11px 18px; }
+.lock-msg { color: var(--accent); font-size: 12px; min-height: 18px; }
+.lock-note { color: var(--text2); font-size: 11px; }
+</style>
+</head>
+<body>
+<header><h1 id="title">パスワード</h1></header>
+<main>
+  <form class="lock-box" id="form">
+    <input type="password" id="pw-now" placeholder="パスワード">
+    <input type="password" id="pw-new" placeholder="新しいパスワード" hidden>
+    <input type="password" id="pw-new2" placeholder="新しいパスワード（もう一度）" hidden>
+    <button type="submit" class="btn-primary" id="ok">開く</button>
+    <button type="button" class="btn-ghost" id="remove" hidden>パスワードを無くす</button>
+    <a class="btn-ghost" id="back" href="home.html" hidden>HOMEに戻る</a>
+    <div class="lock-msg" id="msg"></div>
+    <p class="lock-note" id="note" hidden>忘れた場合は、HOMEの「自動の控えを開く」の一つ上のフォルダにある lock.json を削除します。データは暗号化されません。</p>
+  </form>
+</main>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const say = t => { $('msg').textContent = t; };
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => e.preventDefault());
+  const status = await window.avApp.lockStatus();
+  const setting = !status.locked;
+  if (setting) {
+    $('title').textContent = 'パスワード設定';
+    $('pw-now').placeholder = '今のパスワード';
+    $('pw-now').hidden = !status.set;
+    for (const id of ['pw-new', 'pw-new2', 'back', 'note']) $(id).hidden = false;
+    $('remove').hidden = !status.set;
+    $('ok').textContent = '設定する';
+  }
+  (status.set ? $('pw-now') : $('pw-new')).focus();
+  async function save(next, done) {
+    if (!await window.avApp.setPassword($('pw-now').value, next)) { say('今のパスワードが違います'); return; }
+    alert(done);
+    location.href = 'home.html';
+  }
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!setting) {
+      if (!await window.avApp.unlock($('pw-now').value)) { say('パスワードが違います'); $('pw-now').value = ''; }
+      return;
+    }
+    const a = $('pw-new').value;
+    if (a.length < 4) return say('4文字以上にしてください');
+    if (a !== $('pw-new2').value) return say('新しいパスワードが一致しません');
+    save(a, '設定しました。次の起動から必要になります。');
+  });
+  $('remove').addEventListener('click', () => save('', 'パスワードを無くしました。'));
+})();
+</script>
+<script src="update-ui.js"></script>
+</body>
+</html>

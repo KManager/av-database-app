@@ -10,4 +10,9 @@ contextBridge.exposeInMainWorld('avApp', {
   openBackups: () => ipcRenderer.invoke('av-open-backups'),
   cacheImages: urls => ipcRenderer.send('av-cache-images', urls),
   filePath: file => webUtils.getPathForFile(file),
+  saveImage: data => ipcRenderer.invoke('av-save-image', data),
+  checkLinks: urls => ipcRenderer.invoke('av-check-links', urls),
+  lockStatus: () => ipcRenderer.invoke('av-lock-status'),
+  unlock: password => ipcRenderer.invoke('av-unlock', password),
+  setPassword: (current, next) => ipcRenderer.invoke('av-set-password', current, next),
 });
