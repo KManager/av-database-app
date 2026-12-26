@@ -140,7 +140,13 @@ body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([da
   // ── 画像のドロップと貼り付け ──
   if (!window.avApp || !window.avApp.saveImage) return;
   const FIELD = '#f-photo, #f-thumb, input[data-field="thumb"], #img-urls';
-  const visible = el => el && el.offsetParent !== null;
+  // 閉じた窓や、編集画面の裏に残った欄には入れない
+  const visible = el => {
+    if (!el || el.offsetParent === null) return false;
+    const o = el.closest('#detail-overlay, #form-overlay');
+    if (!o) return true;
+    return o.classList.contains('open') && !(o.id === 'detail-overlay' && document.querySelector('#form-overlay.open'));
+  };
   const targetFor = node => (node && node.closest && node.closest(FIELD))
     || (page === 'image' ? document.getElementById('img-urls') : [...document.querySelectorAll('#f-photo, #f-thumb, #addwork-form input[data-field="thumb"]')].find(visible));
 
