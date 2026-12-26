@@ -38,6 +38,7 @@ function createWindow() {
   });
 
   const page = tools.startPage();
+  win.setMenuBarVisibility(false); // 上の「File Edit …」の行は出さない（拡大縮小などのキー操作は残る）
   if (page === 'lock.html') win.removeMenu();
   win.loadFile(path.join(__dirname, page));
 
