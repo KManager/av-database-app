@@ -13,15 +13,15 @@
   const style = document.createElement('style');
   style.textContent = `
 .actress-card, .multi-card, .manga-card, .anime-card { display: flex; flex-direction: column; }
-.av-foot { margin-top: auto; padding: 0 6px 9px; display: flex; flex-direction: column; gap: 6px; cursor: default; }
-.av-marks { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
-.av-marks button, .av-marks select, .av-marks .watched-badge { height: 28px; min-width: 26px; background: var(--surface2); color: var(--text); border: 0; border-radius: 999px; padding: 0 4px; font-size: 12px; cursor: pointer; }
+.av-foot { margin-top: auto; padding: 0 4px 6px; display: flex; flex-direction: column; gap: 4px; cursor: default; }
+.av-marks { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.av-marks button, .av-marks select, .av-marks .watched-badge { height: 28px; min-width: 24px; background: var(--surface2); color: var(--text); border: 0; border-radius: 999px; padding: 0 2px; font-size: 12px; cursor: pointer; }
 .av-marks .on, .av-marks .watched-badge.on { background: #d4af37; color: #111; }
 .av-marks .editing-badge { position: static; }
-.av-foot [class$="actions"] { flex-wrap: wrap; justify-content: space-between; border-top: 1px solid rgba(212,175,55,.15); padding-top: 6px; }
+.av-foot [class$="actions"] { flex-wrap: wrap; justify-content: space-between; border-top: 1px solid rgba(212,175,55,.15); padding-top: 4px; }
 .av-foot .card-act-btn { min-height: 28px; }
 .av-foot .card-act-btn.del { margin-left: auto; }
-.av-bar { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.av-bar { display: flex; gap: 4px; margin: 4px 0; flex-wrap: wrap; }
 .av-bar .on { background: #d4af37; color: #111; }
 body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([data-later]) { display: none !important; }
 .av-warn { color: #e8b84b; font-size: 11px; margin-top: 3px; }`;

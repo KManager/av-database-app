@@ -9,7 +9,7 @@
 <style>
 .works-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
 @media (max-width: 720px) { .detail-col-photo { max-width:240px; width:100%; margin:0 auto; } }
-.addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:12px; padding:10px; background:var(--surface); border-radius:14px; }
+.addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:4px; margin-bottom:6px; padding:6px; background:var(--surface); border-radius:14px; }
 .addwork input { width:100%; min-width:0; }
 .addwork-buttons { display:flex; gap:6px; justify-content:flex-end; align-items:center; grid-column:1/-1; }
 .thumb-pos-grid { display:grid; grid-template-columns:repeat(3,28px); grid-template-rows:repeat(3,28px); gap:2px; position:relative; border-radius:6px; overflow:hidden; border:1px solid var(--border); }
@@ -616,14 +616,14 @@ function buildForm(a) {
       </select></div>
       <div class="form-group full"><label>タグ (カンマ区切り)</label><input id="f-tags" value="${escHtml((a.tags||[]).join(', '))}" placeholder="例：スレンダー, 巨乳, 人妻"></div>
     </div>
-    <div style="margin-top:16px">
+    <div style="margin-top:8px">
       <div style="font-size:11px;color:var(--text2);margin-bottom:6px">SNS</div>
       <div class="sns-editor" id="sns-editor">
         ${sns.map((s,i)=>snsRow(s,i)).join('')}
       </div>
       <button type="button" class="btn-ghost btn-sm" onclick="addSnsRow()" style="margin-top:4px">＋ SNSを追加</button>
     </div>
-    <div style="margin-top:16px">
+    <div style="margin-top:8px">
       <div style="font-size:11px;color:var(--text2);margin-bottom:6px">出演作品</div>
       <div class="works-editor" id="works-editor">
         ${works.map((w,i)=>workRow(w,i)).join('')}

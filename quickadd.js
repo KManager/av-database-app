@@ -10,7 +10,7 @@
   const style = document.createElement('style');
   style.textContent = `
 .works-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; font-size:12px; color:var(--text2); }
-.addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px; margin-bottom:12px; padding:10px; background:var(--surface); border-radius:14px; }
+.addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:4px; margin-bottom:6px; padding:6px; background:var(--surface); border-radius:14px; }
 .addwork input { width:100%; min-width:0; }
 .addwork-buttons { display:flex; gap:6px; justify-content:flex-end; align-items:center; grid-column:1/-1; }`;
   document.head.appendChild(style);
