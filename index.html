@@ -10,7 +10,7 @@
 .works-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
 @media (max-width: 720px) { .detail-col-photo { max-width:240px; width:100%; margin:0 auto; } }
 .addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:12px; padding:10px; background:var(--surface); border-radius:14px; }
-.addwork input { min-width:0; }
+.addwork input { width:100%; min-width:0; }
 .addwork-buttons { display:flex; gap:6px; justify-content:flex-end; align-items:center; grid-column:1/-1; }
 .thumb-pos-grid { display:grid; grid-template-columns:repeat(3,28px); grid-template-rows:repeat(3,28px); gap:2px; position:relative; border-radius:6px; overflow:hidden; border:1px solid var(--border); }
 .thumb-pos-grid-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:0; opacity:.55; display:none; }
@@ -511,14 +511,16 @@ function openDetail(id) {
 function openWorkForm(id) {
   const holder = document.getElementById('av-addwork');
   if (!holder) return;
+  const opened = holder.querySelector('#addwork-form');
+  if (opened) { opened.querySelector('[data-field="title"]').focus(); return; } // 入力中の内容は消さない
   editingId = null; // 品番の重複確認で、この女優の作品も対象にする
   holder.innerHTML = `
     <form class="addwork" id="addwork-form">
-      <input data-field="title" placeholder="タイトル">
-      <input data-field="code" placeholder="品番">
-      <input data-field="date" placeholder="発売日 YYYY-MM">
-      <input data-field="thumb" placeholder="サムネURL（画像のドロップ・貼り付けもできます）">
-      <input data-field="url" placeholder="リンクURL">
+      <div><input data-field="title" placeholder="タイトル"></div>
+      <div><input data-field="code" placeholder="品番"></div>
+      <div><input data-field="date" placeholder="発売日 YYYY-MM"></div>
+      <div><input data-field="thumb" placeholder="サムネURL（画像のドロップ・貼り付けもできます）"></div>
+      <div><input data-field="url" placeholder="リンクURL"></div>
       <div class="addwork-buttons">
         <button type="button" class="btn-ghost btn-sm" id="addwork-close">閉じる</button>
         <button type="submit" class="btn-primary btn-sm">保存</button>
