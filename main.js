@@ -5,6 +5,7 @@ const path = require('path');
 require('./updater'); // 右上の「更新」ボタンの処理
 require('./images');  // 画像をパソコンに保存する
 require('./store');   // 自動の控え
+const tools = require('./tools'); // 画像の取り込み・点検・パスワード
 
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 
@@ -36,7 +37,14 @@ function createWindow() {
     try { fs.writeFileSync(stateFile(), JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch { /* 次回は標準の大きさ */ }
   });
 
-  win.loadFile(path.join(__dirname, 'home.html'));
+  const page = tools.startPage();
+  if (page === 'lock.html') win.removeMenu();
+  win.loadFile(path.join(__dirname, page));
+
+  // F9 を押すと、すぐに画面を隠す（最小化）
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F9') { event.preventDefault(); win.minimize(); }
+  });
 
   // 作品リンクは普段のブラウザで開く。開くのはネットのアドレス(http/https)だけ
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -45,7 +53,7 @@ function createWindow() {
   });
   // アプリの画面がアプリ以外のページに切り替わらないようにする
   win.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file:')) event.preventDefault();
+    if (tools.isLocked() || !url.startsWith('file:')) event.preventDefault();
   });
 }
 

@@ -5,6 +5,8 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return null; } };
 
+  const readMarks = () => { try { return JSON.parse(localStorage.getItem('av_marks_v1')) || {}; } catch { return {}; } };
+
   // 同じIDがすでにある項目は、アプリ側を残して追加しない
   function plan(data) {
     return KEYS.map(([key, label]) => {
@@ -31,6 +33,7 @@
     const summary = rows.map(r => `${r.label}：${r.add.length}件`).join('\n');
     if (!confirm(`次のデータを追加します。\n\n${summary}${addMemo ? '\nメモ：1件' : ''}\n\n今あるデータは消えません。`)) return;
     for (const r of rows) if (r.add.length) localStorage.setItem(r.key, JSON.stringify(r.now.concat(r.add)));
+    if (json.data.av_marks_v1) localStorage.setItem('av_marks_v1', JSON.stringify({ ...json.data.av_marks_v1, ...readMarks() }));
     if (addMemo) localStorage.setItem('image_page_memo', nowMemo ? nowMemo + '\n' + memo : memo);
     alert('取り込みました。');
     location.reload();
@@ -45,6 +48,7 @@
       data[key] = v;
     }
     data.image_page_memo = localStorage.getItem('image_page_memo') || '';
+    data.av_marks_v1 = readMarks();
     const d = new Date(), p = n => String(n).padStart(2, '0');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'av-database-data', data })], { type: 'application/json' }));
@@ -65,6 +69,7 @@
     const now = {};
     for (const [key] of KEYS) now[key] = read(key) || [];
     now.image_page_memo = localStorage.getItem('image_page_memo') || '';
+    now.av_marks_v1 = readMarks();
     if (rows.some(([key]) => now[key].length) && !await window.avApp.autoBackup(JSON.stringify({ app: 'av-database-data', data: now }), true)) throw new Error('今の内容の控えが取れないため中止しました');
     for (const [key] of rows) {
       const list = json.data[key].filter(x => x && typeof x === 'object');
@@ -75,6 +80,7 @@
       localStorage.setItem(key, JSON.stringify(list));
     }
     if (typeof json.data.image_page_memo === 'string') localStorage.setItem('image_page_memo', json.data.image_page_memo);
+    if (json.data.av_marks_v1) localStorage.setItem('av_marks_v1', JSON.stringify(json.data.av_marks_v1));
     alert('復元しました。');
     location.reload();
   }
@@ -111,4 +117,5 @@
   };
   extra('btn-restore', '⟲ 控えから復元', () => restore().catch(e => alert('復元できませんでした。\n' + e.message)));
   extra('btn-backups', '📁 自動の控えを開く', () => window.avApp.openBackups());
+  extra('btn-password', '🔒 パスワード設定', () => { location.href = 'lock.html'; });
 })();

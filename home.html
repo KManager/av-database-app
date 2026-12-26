@@ -10,6 +10,8 @@
 .home-hero { padding: 26px 4px 8px; }
 .home-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .home-tools input { flex: 1; min-width: 220px; background: var(--surface); color: var(--text); border: 0; border-radius: 999px; padding: 10px 18px; box-shadow: var(--shadow); font-size: 13px; }
+.home-sub { font-size: 12px; color: var(--text2); margin: 14px 0 0; }
+#home-recent { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; color: var(--text2); }
 #home-results { margin-top: 10px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 8px; }
 .search-hit { background: var(--surface); border-radius: 12px; padding: 8px 14px; color: var(--text); }
 .search-hit small { color: var(--accent); margin-right: 8px; }
@@ -63,6 +65,8 @@
     <button type="button" class="btn-ghost" id="btn-random">🎲 ランダム表示</button>
   </div>
   <div id="home-results"></div>
+  <h3 class="home-sub">最近追加したもの</h3>
+  <div id="home-recent"></div>
   <div class="home-cards">
     <a class="home-card" href="index.html">
       <div class="home-card-title">AV女優データ</div>
@@ -115,6 +119,7 @@ setCount('count-image', countOf('av_image_db_v1'));
 <script src="import.js"></script>
 <script src="home.js"></script>
 <script src="common.js"></script>
+<script src="extras.js"></script>
 <script src="update-ui.js"></script>
 </body>
 </html>
