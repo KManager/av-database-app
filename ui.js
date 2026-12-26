@@ -21,7 +21,8 @@
 body.av-page-anime #grid, body.av-page-manga #grid { padding-left: 18px; padding-right: 18px; }
 .toolbar .av-bar { margin: 0; }
 .av-nav { position: fixed; top: 50%; z-index: 1000; width: 42px; height: 64px; border: 0; border-radius: 14px; background: rgba(0,0,0,.75); color: #d4af37; font-size: 26px; cursor: pointer; display: none; }
-.av-nav.show { display: block; }`;
+.av-nav.show { display: block; }
+@media (max-width: 1150px) { .av-nav.show { display: none; } }`;
   document.head.appendChild(style);
 
   // ── 登録ボタン（一覧の画面には上に「＋ 追加」があるので、それ以外の画面に置く） ──
