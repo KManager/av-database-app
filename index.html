@@ -7,6 +7,11 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <style>
+.works-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+@media (max-width: 720px) { .detail-col-photo { max-width:240px; width:100%; margin:0 auto; } }
+.addwork { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-bottom:12px; padding:10px; background:var(--surface); border-radius:14px; }
+.addwork input { width:100%; min-width:0; }
+.addwork-buttons { display:flex; gap:6px; justify-content:flex-end; align-items:center; grid-column:1/-1; }
 .thumb-pos-grid { display:grid; grid-template-columns:repeat(3,28px); grid-template-rows:repeat(3,28px); gap:2px; position:relative; border-radius:6px; overflow:hidden; border:1px solid var(--border); }
 .thumb-pos-grid-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:0; opacity:.55; display:none; }
 .thumb-pos-grid-bg.show { display:block; }
@@ -477,8 +482,12 @@ function openDetail(id) {
       </div>
       <!-- col3: 出演作品 -->
       <div class="detail-col-works">
+        <div class="works-head">
+          <div class="detail-works-label">出演作品 (${(a.works||[]).length}件)</div>
+          <button type="button" class="btn-primary btn-sm" id="btn-add-work" onclick="openWorkForm('${a.id}')">＋ 作品を追加</button>
+        </div>
+        <div id="av-addwork"></div>
         ${(a.works||[]).length ? `
-          <div class="detail-works-label">出演作品 (${a.works.length}件)</div>
           <div class="work-gallery">${a.works.map(w=>`
             <div class="work-card">
               <div class="work-card-thumb" style="position:relative">${w.thumb ? `<img src="${escHtml(w.thumb)}" loading="lazy" onerror="this.parentElement.innerHTML=''">` : ''}${workFaviconEl(w.url)}</div>
@@ -498,6 +507,46 @@ function openDetail(id) {
   `;
   openModal();
 }
+// ─── 詳細画面から作品を追加 ───────────────────────────
+function openWorkForm(id) {
+  const holder = document.getElementById('av-addwork');
+  if (!holder) return;
+  const opened = holder.querySelector('#addwork-form');
+  if (opened) { opened.querySelector('[data-field="title"]').focus(); return; } // 入力中の内容は消さない
+  editingId = null; // 品番の重複確認で、この女優の作品も対象にする
+  holder.innerHTML = `
+    <form class="addwork" id="addwork-form">
+      <div><input data-field="title" placeholder="タイトル"></div>
+      <div><input data-field="code" placeholder="品番"></div>
+      <div><input data-field="date" placeholder="発売日 YYYY-MM"></div>
+      <div><input data-field="thumb" placeholder="サムネURL（画像のドロップ・貼り付けもできます）"></div>
+      <div><input data-field="url" placeholder="リンクURL"></div>
+      <div class="addwork-buttons">
+        <button type="button" class="btn-ghost btn-sm" id="addwork-close">閉じる</button>
+        <button type="submit" class="btn-primary btn-sm">保存</button>
+      </div>
+    </form>`;
+  const form = holder.firstElementChild;
+  attachImagePicker(form.querySelector('[data-field="thumb"]'));
+  document.getElementById('addwork-close').onclick = () => { holder.textContent = ''; };
+  form.addEventListener('submit', e => { e.preventDefault(); saveWork(id, form); });
+  form.querySelector('[data-field="title"]').focus();
+}
+function saveWork(id, form) {
+  const a = db.find(x => x.id === id);
+  if (!a) return;
+  const title = fval(form, 'title'), code = fval(form, 'code'), url = fval(form, 'url'), thumb = fval(form, 'thumb');
+  if (!(title || code || url || thumb)) { toast('⚠ タイトルか品番などを入力してください'); return; }
+  const before = a.works;
+  a.works = (a.works || []).concat({ title: title || code || '(無題)', date: fval(form, 'date'), code, thumb, url });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+  catch { a.works = before; return; } // 保存できないときは入力を残す（知らせは共通の仕組みが出す）
+  render();
+  openDetail(id);
+  openWorkForm(id); // 続けて登録できるように開き直す
+  toast('作品を追加しました');
+}
+
 function field(label, val) {
   if (!val) return '';
   return `<div class="detail-field"><label>${escHtml(label)}</label><span>${escHtml(val)}</span></div>`;

@@ -142,7 +142,7 @@ body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([da
   const FIELD = '#f-photo, #f-thumb, input[data-field="thumb"], #img-urls';
   const visible = el => el && el.offsetParent !== null;
   const targetFor = node => (node && node.closest && node.closest(FIELD))
-    || (page === 'image' ? document.getElementById('img-urls') : [...document.querySelectorAll('#f-photo, #f-thumb')].find(visible));
+    || (page === 'image' ? document.getElementById('img-urls') : [...document.querySelectorAll('#f-photo, #f-thumb, #addwork-form input[data-field="thumb"]')].find(visible));
 
   async function put(files, urls, target) {
     const found = [...urls];
