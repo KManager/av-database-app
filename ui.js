@@ -73,7 +73,7 @@ body.av-page-anime #grid, body.av-page-manga #grid { padding-left: 18px; padding
   const overlay = document.getElementById(page === 'index' || page === 'multi' ? 'modal-overlay' : 'detail-overlay');
   const isDetail = () => overlay.classList.contains('open')
     && (page === 'index' ? !!overlay.querySelector('.detail-col-photo') : page === 'multi' ? !!overlay.querySelector('.multi-detail-title') : true)
-    && !document.querySelector('#img-viewer.open');
+    && !document.querySelector('#img-viewer.open, #addwork-form');
 
   function step(d) {
     const ids = [...document.querySelectorAll('[data-av]')].filter(e => e.offsetParent)
