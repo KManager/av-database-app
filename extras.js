@@ -12,9 +12,15 @@
 
   const style = document.createElement('style');
   style.textContent = `
-.av-marks { position: absolute; left: 6px; top: 42px; display: flex; gap: 4px; z-index: 5; }
-.av-marks button, .av-marks select { background: rgba(0,0,0,.72); color: #f3ead2; border: 0; border-radius: 999px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
-.av-marks .on { background: #d4af37; color: #111; }
+.actress-card, .multi-card, .manga-card, .anime-card { display: flex; flex-direction: column; }
+.av-foot { margin-top: auto; padding: 0 6px 9px; display: flex; flex-direction: column; gap: 6px; cursor: default; }
+.av-marks { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.av-marks button, .av-marks select, .av-marks .watched-badge { height: 28px; min-width: 26px; background: var(--surface2); color: var(--text); border: 0; border-radius: 999px; padding: 0 4px; font-size: 12px; cursor: pointer; }
+.av-marks .on, .av-marks .watched-badge.on { background: #d4af37; color: #111; }
+.av-marks .editing-badge { position: static; }
+.av-foot [class$="actions"] { flex-wrap: wrap; justify-content: space-between; border-top: 1px solid rgba(212,175,55,.15); padding-top: 6px; }
+.av-foot .card-act-btn { min-height: 28px; }
+.av-foot .card-act-btn.del { margin-left: auto; }
 .av-bar { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
 .av-bar .on { background: #d4af37; color: #111; }
 body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([data-later]) { display: none !important; }
@@ -33,13 +39,14 @@ body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([da
       el.toggleAttribute('data-fav', !!m.fav);
       el.toggleAttribute('data-later', !!m.later);
       el.style.order = byRate ? String(-(m.rate || 0)) : '';
-      const box = el.querySelector(':scope > .av-marks');
+      const box = el.querySelector('.av-marks');
       if (!box) return;
-      box.children[0].classList.toggle('on', !!m.fav);
-      box.children[0].textContent = m.fav ? '♥' : '♡';
-      box.children[1].classList.toggle('on', !!m.later);
-      box.children[2].value = String(m.rate || 0);
-      box.children[2].classList.toggle('on', !!m.rate);
+      const fav = box.querySelector('[data-mark="fav"]'), later = box.querySelector('[data-mark="later"]'), rate = box.querySelector('select');
+      fav.classList.toggle('on', !!m.fav);
+      fav.textContent = m.fav ? '♥' : '♡';
+      later.classList.toggle('on', !!m.later);
+      rate.value = String(m.rate || 0);
+      rate.classList.toggle('on', !!m.rate);
     }
     function change(id, field, value) {
       const key = page + ':' + id;
@@ -54,13 +61,15 @@ body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([da
         if (!found) return;
         const id = el.dataset.av = found[1];
         if (el.tagName !== 'TR') {
-          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          // 写真の下に、ボタンの欄を作る（写真には何も重ねない）
+          const foot = document.createElement('div');
+          foot.className = 'av-foot';
+          foot.addEventListener('click', e => e.stopPropagation());
           const box = document.createElement('div');
           box.className = 'av-marks';
-          box.addEventListener('click', e => e.stopPropagation());
           const toggle = (text, title, field) => {
             const b = document.createElement('button');
-            b.type = 'button'; b.textContent = text; b.title = title;
+            b.type = 'button'; b.textContent = text; b.title = title; b.dataset.mark = field;
             b.onclick = () => change(id, field, !(marks[page + ':' + id] || {})[field]);
             box.appendChild(b);
           };
@@ -71,7 +80,13 @@ body.av-only-fav [data-av]:not([data-fav]), body.av-only-later [data-av]:not([da
           for (let n = 0; n <= 5; n++) rate.add(new Option(n ? '★' + n : '評価', String(n)));
           rate.onchange = () => change(id, 'rate', Number(rate.value));
           box.appendChild(rate);
-          el.appendChild(box);
+          for (const extra of el.querySelectorAll('.watched-badge, .editing-badge')) box.appendChild(extra);
+          const seen = box.querySelector('.watched-badge');
+          if (seen) seen.textContent = '✓';
+          foot.appendChild(box);
+          const actions = el.querySelector('.card-actions, .multi-card-actions, .anime-card-actions, .manga-card-actions');
+          if (actions) foot.appendChild(actions);
+          el.appendChild(foot);
         }
         paint(el);
       });
