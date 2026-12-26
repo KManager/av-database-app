@@ -539,7 +539,7 @@ input, textarea { border-radius: 14px; }
 .card-photo img, .multi-card-thumb img, .manga-thumb img, .anime-thumb img { transition: transform .45s ease; }
 .actress-card:hover .card-photo img, .multi-card:hover .multi-card-thumb img { transform: scale(1.06); }
 .card-body, .multi-card-body, .manga-card-body, .anime-card-body {
-  position: relative; margin-top: -18px; border-radius: 18px 18px 0 0;
+  position: relative; margin-top: 0;
   background: linear-gradient(180deg, var(--surface), var(--surface)); z-index: 1;
 }
 .modal, .agency-picker { border-radius: 30px 30px 18px 30px; }
